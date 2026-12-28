@@ -122,10 +122,10 @@ export const pt: Dictionary = {
     },
   },
   hero: {
-    headline: 'Transformo desafios complexos em produtos digitais intuitivos.',
+    headline: 'Produtos digitais completos, da arquitetura ao toque.',
     role: 'Software Engineer e Desenvolvedor Full Stack com foco em front-end',
     intro:
-      'Desde 2023 construo aplicações web e mobile, da interface às integrações que elas precisam para funcionar.',
+      'Desde 2023 projeto e construo aplicações web e mobile por inteiro: o modelo de dados, as integrações e cada interação na tela.',
     exploreProjects: 'Explorar projetos',
     resume: 'Acessar currículo',
     companies: 'Empresas em que trabalhei',

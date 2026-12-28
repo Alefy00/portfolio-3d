@@ -1,5 +1,5 @@
 // Renderiza a cena 3D em repouso e salva a imagem estática do hero.
-// Rodar sempre que v2/src/three/monogramScene.ts ou a geometria mudarem.
+// Rodar sempre que v2/src/three/sculpture.ts ou a geometria mudarem.
 // Uso: npm run poster (precisa do Google Chrome instalado e de GPU)
 import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright-core'
@@ -21,11 +21,15 @@ try {
   )
   await page.goto('http://localhost:5199/poster-blank')
   const dataUrl = await page.evaluate(async () => {
-    const { createMonogramScene } = await import('/src/three/monogramScene.ts')
+    const { createSculpture } = await import('/src/three/sculpture.ts')
+    const { full } = await import('/src/three/capability.ts')
     const canvas = document.createElement('canvas')
-    const scene = await createMonogramScene(canvas)
-    scene.resize(1280, 1280)
-    scene.render(0, 0, 0)
+    const scene = await createSculpture(canvas, full, { backdrop: false })
+    scene.resize(1280, 1280, 1)
+    scene.render(
+      { time: 0, built: 1, open: 0, travel: 0, tiltX: 0, tiltY: 0, lightX: 0, lightY: 0, cut: 0 },
+      { x: 0, y: 0, size: 1280 },
+    )
     return canvas.toDataURL('image/png')
   })
   const png = Buffer.from(dataUrl.split(',')[1], 'base64')

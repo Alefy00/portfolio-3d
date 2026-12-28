@@ -25,10 +25,10 @@ export const en: Dictionary = {
     },
   },
   hero: {
-    headline: 'I turn complex challenges into intuitive digital products.',
+    headline: 'Complete digital products, from architecture to touch.',
     role: 'Software Engineer and Full Stack Developer focused on front-end',
     intro:
-      'Since 2023 I’ve been building web and mobile applications, from the interface to the integrations behind them.',
+      'Since 2023 I’ve been designing and building web and mobile applications end to end: the data model, the integrations, and every interaction on screen.',
     exploreProjects: 'Explore projects',
     resume: 'View résumé',
     companies: 'Companies I’ve worked with',

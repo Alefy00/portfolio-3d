@@ -173,6 +173,20 @@
   --text-display--line-height: 1.03;
   --text-display--letter-spacing: -0.045em;
 
+  /* Nome do projeto na sala: acompanha também a altura da janela */
+  --text-room: clamp(2.5rem, min(5.8vw, 9.5svh), 6.25rem);
+  --text-room--line-height: 0.95;
+  --text-room--letter-spacing: -0.05em;
+  /* Abertura da galeria: ocupa a largura da página */
+  --text-opening: clamp(2.6rem, min(13.2vw, 25svh), 12.5rem);
+  --text-opening--line-height: 0.92;
+  --text-opening--letter-spacing: -0.06em;
+
+  /* Convite do encerramento */
+  --text-closing: clamp(3rem, 8.4vw, 8.5rem);
+  --text-closing--line-height: 0.92;
+  --text-closing--letter-spacing: -0.06em;
+
   /* Espaçamento: o Tailwind multiplica esta base (4px) */
   --spacing: 0.25rem;
   --spacing-gutter: clamp(1.25rem, 0.6rem + 2.8vw, 3.5rem);
@@ -201,6 +215,7 @@
   --shadow-device: 0 40px 80px -32px rgb(0 0 0 / 0.5);
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-cut: cubic-bezier(0.7, 0, 0.1, 1);
   --default-transition-duration: 160ms;
   --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }

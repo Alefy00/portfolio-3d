@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { profile } from '../data/profile'
 import { navSections, type SectionId } from '../data/sections'
 import { useHref, useLanguage } from '../i18n/context'
@@ -57,6 +57,7 @@ export function Navigation() {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
       }}
     >
+      <div aria-hidden="true" className="scroll-line" />
       <Container className="flex h-header items-center justify-between gap-4">
         <a
           href={isHome ? '#top' : href.page(home)}
@@ -75,9 +76,7 @@ export function Navigation() {
                   aria-current={active === id ? 'true' : undefined}
                   className="group inline-flex min-h-11 items-center px-3.5 text-secondary transition-colors hover:text-primary aria-[current]:text-primary"
                 >
-                  <span className="border-b-2 border-transparent py-0.5 transition-colors group-aria-[current]:border-accent">
-                    {t.nav.sections[id]}
-                  </span>
+                  <span className="nav-mark py-1">{t.nav.sections[id]}</span>
                 </a>
               </li>
             ))}
@@ -120,8 +119,8 @@ export function Navigation() {
         <Container className="relative flex min-h-full flex-col justify-between gap-8 pt-6 pb-8">
           <nav aria-label={t.nav.label}>
             <ul>
-              {navSections.map((id) => (
-                <li key={id}>
+              {navSections.map((id, i) => (
+                <li key={id} className="menu-item" style={{ '--i': i } as CSSProperties}>
                   <a
                     href={target(id)}
                     aria-current={active === id ? 'true' : undefined}

@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, type PointerEvent, type ReactNode } from 'react'
 import { Container } from '../components/Container'
 import { SectionHeading } from '../components/SectionHeading'
 import { projects } from '../data/projects'
@@ -49,20 +49,32 @@ function Applied({ companies, projects: ids }: Pick<Specialty, 'companies' | 'pr
   )
 }
 
+/** Uma só luz passa por todos os módulos e acende a trama 2:1 perto do ponteiro. */
+function followLight(event: PointerEvent<HTMLUListElement>) {
+  const { style } = event.currentTarget
+  const box = event.currentTarget.getBoundingClientRect()
+  style.setProperty('--mx', `${Math.round(event.clientX - box.left)}px`)
+  style.setProperty('--my', `${Math.round(event.clientY - box.top)}px`)
+}
+
 export function Specialties() {
   const { t, language } = useLanguage()
   return (
     <section data-nav="about" data-surface="dark" aria-labelledby="specialties-title">
       <Container className="py-section">
         <SectionHeading id="specialties-title" title={t.specialties.title} intro={t.specialties.intro} />
-        <ul className="mt-12 grid md:grid-cols-2 lg:mt-16 lg:grid-cols-12">
+        <ul
+          onPointerMove={followLight}
+          className="light-grid relative isolate mt-12 grid md:grid-cols-2 lg:mt-16 lg:grid-cols-12"
+        >
           {specialties.map(({ id, tools, companies, projects: ids }) => {
             const main = id === 'frontend'
             return (
               <li
                 key={id}
+                data-reveal="tile"
                 data-surface={id === 'performance' ? 'indigo' : undefined}
-                className={`flex flex-col gap-7 p-6 lg:p-9 ${layout[id]}`}
+                className={`*:relative *:z-10 flex flex-col gap-7 p-6 lg:p-9 ${layout[id]}`}
               >
                 <div>
                   <h3 className="text-title font-semibold">{t.specialties.items[id].title}</h3>

@@ -11,11 +11,11 @@ type ButtonProps = Shared &
   )
 
 const base =
-  'inline-flex min-h-12 items-center justify-center rounded-control px-6 text-base max-sm:px-3.5 font-medium transition-colors disabled:pointer-events-none disabled:opacity-45'
+  'inline-flex min-h-12 items-center justify-center rounded-control px-6 text-base max-sm:px-3.5 font-medium transition-[background-position,color,border-color,translate] duration-300 ease-cut disabled:pointer-events-none disabled:opacity-45'
 
 const variants = {
-  primary: 'bg-accent text-on-accent hover:bg-accent-hover',
-  secondary: 'border border-border-strong text-primary hover:bg-hover',
+  primary: 'cut-fill bg-accent text-on-accent [--fill:var(--accent-hover)]',
+  secondary: 'cut-fill border border-border-strong text-primary [--fill:var(--hover)]',
 }
 
 /** Renderiza <a> quando recebe href e <button> nos demais casos. */

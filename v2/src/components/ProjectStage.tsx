@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { ProjectId } from '../data/projects'
 import { useLanguage } from '../i18n/context'
 import { Device } from './Device'
@@ -7,6 +8,9 @@ interface ProjectStageProps {
   id: ProjectId
   eager?: boolean
 }
+
+/** Largura máxima da composição em alturas da sala, para ela caber inteira. */
+const fit: Record<ProjectId, number> = { 'cortes-studio': 1.42, keenly: 1.24, seetable: 2, kaazy: 1.46 }
 
 const wide = '(min-width: 64rem) 66vw, 100vw'
 const phone = '(min-width: 48rem) 18rem, 60vw'
@@ -22,7 +26,12 @@ const adaptive = '(min-width: 64rem) 66vw, (min-width: 48rem) 100vw, 60vw'
 export function ProjectStage({ id, eager }: ProjectStageProps) {
   const { t } = useLanguage()
   return (
-    <div role="img" aria-label={t.projects.items[id].stageAlt} style={{ viewTransitionName: `stage-${id}` }}>
+    <div
+      role="img"
+      aria-label={t.projects.items[id].stageAlt}
+      className="scene"
+      style={{ viewTransitionName: `stage-${id}`, '--fit': fit[id] } as CSSProperties}
+    >
       {stages[id](eager)}
     </div>
   )
@@ -31,10 +40,10 @@ export function ProjectStage({ id, eager }: ProjectStageProps) {
 const stages: Record<ProjectId, (eager?: boolean) => React.ReactNode> = {
   'cortes-studio': (eager) => (
     <div className="relative max-md:pb-[14%] md:pb-[6%] md:pl-[9%]">
-      <Device kind="window" className="max-md:ml-auto max-md:w-[86%]">
+      <Device kind="window" className="layer [--depth:0.2] [--from:9] max-md:ml-auto max-md:w-[86%]">
         <Picture capture="cortes-review" mobile="cortes-card" alt="" sizes={wide} eager={eager} />
       </Device>
-      <div className="drift absolute bottom-0 left-0 w-[42%] md:w-[23%]">
+      <div className="layer absolute bottom-0 left-0 w-[42%] [--depth:1] [--from:26] md:w-[23%]">
         <Device kind="phone">
           <Picture capture="cortes-short-1" alt="" sizes={phone} />
         </Device>
@@ -43,10 +52,10 @@ const stages: Record<ProjectId, (eager?: boolean) => React.ReactNode> = {
   ),
   keenly: (eager) => (
     <div className="relative max-md:pt-[16%] md:pb-[20%]">
-      <Device kind="adaptive" className="w-[54%] md:w-[84%]">
+      <Device kind="adaptive" className="layer w-[54%] [--depth:0.1] [--from:-8] md:w-[84%]">
         <Picture capture="keenly-overview" mobile="keenly-mobile" alt="" sizes={adaptive} eager={eager} />
       </Device>
-      <div className="drift absolute right-0 w-[54%] max-md:top-0 md:bottom-0 md:w-[64%]">
+      <div className="layer absolute right-0 w-[54%] [--depth:0.9] [--from:22] max-md:top-0 md:bottom-0 md:w-[64%]">
         <Device kind="adaptive">
           <Picture capture="keenly-lead" mobile="keenly-mobile-lead" alt="" sizes={adaptive} />
         </Device>
@@ -55,23 +64,23 @@ const stages: Record<ProjectId, (eager?: boolean) => React.ReactNode> = {
   ),
   seetable: (eager) => (
     <div className="mx-auto grid max-w-[58rem] grid-cols-3 items-end gap-[4%] max-md:-mx-[32%]">
-      <Device kind="phone" className="drift">
+      <Device kind="phone" className="layer [--depth:0.2] [--from:-16] [--turn:16]">
         <Picture capture="seetable-oliva" alt="" sizes={phone} />
       </Device>
-      <Device kind="phone" className="mb-[14%]">
+      <Device kind="phone" className="layer mb-[14%] [--depth:1] [--from:0] [--rise:30]">
         <Picture capture="seetable-reels" alt="" sizes={phone} eager={eager} />
       </Device>
-      <Device kind="phone" className="drift">
+      <Device kind="phone" className="layer [--depth:0.2] [--from:16] [--turn:-16]">
         <Picture capture="seetable-noir" alt="" sizes={phone} />
       </Device>
     </div>
   ),
   kaazy: (eager) => (
     <div className="relative max-md:pt-[16%] md:pr-[7%] md:pb-[5%]">
-      <Device kind="adaptive" className="w-[54%] md:w-full">
+      <Device kind="adaptive" className="layer w-[54%] [--depth:0.1] [--from:-10] md:w-full">
         <Picture capture="kaazy-discover" mobile="kaazy-mobile" alt="" sizes={adaptive} eager={eager} />
       </Device>
-      <div className="drift absolute right-0 w-[54%] max-md:top-0 md:bottom-0 md:w-[22%]">
+      <div className="layer absolute right-0 w-[54%] [--depth:1.2] [--from:20] max-md:top-0 md:bottom-0 md:w-[22%]">
         <Device kind="phone">
           <Picture capture="kaazy-mobile" mobile="kaazy-mobile-chat" alt="" sizes={phone} />
         </Device>

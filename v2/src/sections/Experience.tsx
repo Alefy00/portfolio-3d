@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { Container } from '../components/Container'
+import { KineticText } from '../components/KineticText'
 import { SectionHeading } from '../components/SectionHeading'
 import { jobs, scaleMax, type Metric } from '../data/experience'
 import { useLanguage } from '../i18n/context'
@@ -39,9 +40,15 @@ export function Experience() {
           {jobs.map(({ id, tools, metrics }) => {
             const job = t.experience.items[id]
             return (
-              <li key={id} className="grid gap-x-10 gap-y-6 border-t border-border py-9 lg:grid-cols-12 lg:py-12">
+              <li
+                key={id}
+                data-reveal="rule"
+                className="rule grid gap-x-10 gap-y-6 py-9 [--rule-at:0_0_auto] lg:grid-cols-12 lg:py-12"
+              >
                 <div className="lg:col-span-3">
-                  <h3 className="text-title font-semibold">{job.company}</h3>
+                  <h3 className="text-heading font-semibold">
+                    <KineticText>{job.company}</KineticText>
+                  </h3>
                   <p className="mt-2 font-medium">{keepTogether(job.role)}</p>
                   <p className={id === 'freelance' ? 'text-accent' : 'text-secondary'}>{job.period}</p>
                 </div>

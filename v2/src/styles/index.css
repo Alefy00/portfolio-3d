@@ -73,11 +73,363 @@
   margin-left: min(calc(var(--spacing-gutter) * -1), calc((100vw - var(--container-page)) / -2 - var(--spacing-gutter)));
 }
 
+/* Palco da escultura: o plano índigo existe em HTML e a cena 3D o redesenha igual. */
+@layer components {
+  .plane {
+    position: absolute;
+    inset-block: 0;
+    width: 200%;
+    left: calc(var(--cut-x) * 100%);
+  }
+  .signature-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .word {
+    display: inline-block;
+  }
+  .hero-view {
+    position: relative;
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    /* O hero fica preso enquanto a câmera atravessa o símbolo. A rolagem é a nativa. */
+    @media (min-width: 64rem) and (min-height: 38.5rem) {
+      .hero-track {
+        height: calc(100svh - var(--spacing-header) + 130svh);
+      }
+      .hero-view {
+        position: sticky;
+        top: var(--spacing-header);
+        height: calc(100svh - var(--spacing-header));
+      }
+    }
+    /* Sem a cena, o plano varre a tela por translate: left contaria como salto de layout.
+       Ele tem o dobro da largura do palco, por isso a metade do percentual. */
+    .signature-stage .plane {
+      translate: calc(var(--sweep, 0) * (var(--cut-x) * -50% - 2px)) 0;
+    }
+    /* A imagem só aparece se a cena 3D demorar ou não vier. */
+    .hero-poster {
+      animation: poster-in 900ms var(--ease-cut) 1900ms backwards;
+      scale: calc(1 + var(--rise, 0) * 1.6);
+      opacity: calc(1 - var(--rise, 0) * 1.4);
+    }
+    [data-kinetic="load"] .word {
+      animation: word-in 900ms var(--ease-cut) calc(var(--i) * 55ms) backwards;
+    }
+    .hero-track [data-kinetic] .word {
+      translate: calc(var(--exit, 0) * (var(--i) - 7) * 1.6vw) 0;
+    }
+  }
+}
+
+@keyframes poster-in {
+  from {
+    opacity: 0;
+    clip-path: polygon(-50% 100%, 0 100%, 0 100%, -50% 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+/* Cada palavra é aberta por um corte 2:1, da esquerda para a direita. */
+@keyframes word-in {
+  from {
+    clip-path: polygon(-0.6em -20%, -0.6em -20%, -1.2em 120%, -1.2em 120%);
+    transform: translateX(0.5em);
+  }
+  to {
+    clip-path: polygon(-0.6em -20%, calc(100% + 0.8em) -20%, calc(100% + 0.1em) 120%, -1.2em 120%);
+    transform: none;
+  }
+}
+
+/*
+ * Galeria. As variáveis vêm da rolagem e do ponteiro (motion/gallery.ts):
+ * --in chegada das telas, --stay permanência, --leave recuo, --px e --py ponteiro.
+ * Sem script valem os padrões abaixo, que são a composição em repouso.
+ */
+@layer components {
+  .rooms {
+    --v: calc(100svh - var(--spacing-header));
+  }
+  .room-view {
+    position: relative;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .scene {
+      perspective: 90rem;
+      transform-style: preserve-3d;
+    }
+    .layer {
+      --lift: calc(1 - var(--in, 1));
+      transform: translate3d(
+          calc(var(--lift) * var(--from, 0) * 1% + var(--px, 0) * var(--depth, 0) * -2.6rem),
+          calc(
+            var(--lift) * var(--rise, 12) * 1% + var(--py, 0) * var(--depth, 0) * -1.8rem +
+              (0.5 - var(--stay, 0.5)) * var(--depth, 0) * 5rem
+          ),
+          calc(var(--depth, 0) * 2.5rem - var(--lift) * 14rem)
+        )
+        rotateY(calc(var(--px, 0) * 7deg + var(--lift) * var(--turn, -24) * 1deg))
+        rotateX(calc(var(--py, 0) * -5deg + var(--lift) * 10deg));
+    }
+
+    @media (min-width: 64rem) and (min-height: 38.5rem) {
+      /* Salas presas e sobrepostas: cada uma começa enquanto a anterior ainda está na tela. */
+      .room {
+        --enter: calc(var(--v) * 0.85);
+        --next: calc(var(--v) * 0.85);
+        height: calc(var(--v) * 1.55 + var(--enter) + var(--next));
+        margin-top: calc((var(--v) + var(--enter)) * -1);
+      }
+      /* A abertura pousa sobre o índigo que o hero deixou. */
+      .room:first-child {
+        --enter: calc(var(--v) * 0.3);
+      }
+      .room:last-child {
+        --next: 0px;
+      }
+      .rooms {
+        scroll-margin-top: calc(var(--v) * -0.42);
+      }
+      .room-view {
+        position: sticky;
+        top: var(--spacing-header);
+        height: var(--v);
+      }
+      .room-view[data-away] .scene {
+        view-transition-name: none !important;
+      }
+      .room-body {
+        height: 100%;
+        transform: scale(calc(1 - var(--leave, 0) * 0.07));
+        opacity: calc(1 - var(--leave, 0) * 0.75);
+      }
+      .room-body .scene {
+        max-width: calc(var(--v) * var(--fit));
+      }
+      /* Notebooks baixos: o texto encolhe antes de a sala faltar. */
+      @media (max-height: 45rem) {
+        .room-text {
+          --text-lg: 1rem;
+          --text-title: 1.375rem;
+          & a {
+            margin-top: 1.25rem;
+          }
+          & > div {
+            margin-top: 1.25rem;
+          }
+        }
+      }
+      .slide {
+        transform: translateX(
+          calc(((1 - var(--in, 1)) * 60vw - (var(--stay, 0) + var(--leave, 0)) * 9vw) * var(--way, 1))
+        );
+      }
+      .room-view[data-state="hidden"] .word {
+        clip-path: polygon(0 0, 0 0, 0 0);
+      }
+      .room-view[data-state="shown"] .word {
+        animation: word-in 900ms var(--ease-cut) calc(var(--i) * 90ms) backwards;
+      }
+    }
+  }
+}
+
+/* Botões: a cor de destaque entra por um corte 2:1. Sem ::before, porque o link das
+   salas usa ::after para cobrir a sala inteira e não pode ter um pai posicionado. */
+@utility cut-fill {
+  background-image: linear-gradient(116.565deg, var(--fill) 50%, transparent 50.2%);
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  background-origin: border-box;
+  @media (hover: hover) {
+    &:hover {
+      background-position: 0 0;
+    }
+  }
+  &:active {
+    background-position: 0 0;
+  }
+}
+
+/* Linha divisória que se desenha ao entrar. --rule-at diz em que borda ela fica. */
+@utility rule {
+  position: relative;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: var(--rule-at);
+    height: 1px;
+    background: var(--border);
+    transform-origin: left;
+  }
+}
+
+@layer components {
+  /* Com a cena 3D no palco, o plano e a imagem saem de vista sem sair do lugar. */
+  .signature-stage:has(> .signature-canvas) :is(.plane, img) {
+    visibility: hidden;
+  }
+
+  .nav-mark {
+    position: relative;
+  }
+  .nav-mark::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    background: var(--accent);
+    transform: skewX(-26.565deg) scaleX(0);
+    transform-origin: left;
+    transition: transform 320ms var(--ease-cut);
+  }
+  .group:hover > .nav-mark::after {
+    transform: skewX(-26.565deg) scaleX(0.28);
+  }
+  .group[aria-current] > .nav-mark::after {
+    transform: skewX(-26.565deg) scaleX(1);
+  }
+
+  /* Progresso da leitura, na borda do cabeçalho. */
+  .scroll-line {
+    display: none;
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: var(--accent);
+    transform-origin: left;
+  }
+
+  /* Trama 2:1 acesa pela luz do ponteiro, entre o fundo dos módulos e o texto. */
+  .light-grid::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    opacity: 0;
+    background: repeating-linear-gradient(116.565deg, rgb(141 158 255 / 0.5) 0 1px, transparent 1px 17px);
+    mask: radial-gradient(17rem circle at var(--mx, 50%) var(--my, 50%), #000, transparent);
+    transition: opacity 400ms;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .light-grid:hover::after {
+      opacity: 0.55;
+    }
+  }
+
+  .lens-blade {
+    --w: 13%;
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    clip-path: polygon(
+      calc(var(--lx) + var(--at) + 19%) 0,
+      calc(var(--lx) + var(--at) + 19% + var(--w)) 0,
+      calc(var(--lx) + var(--at) - 19% + var(--w)) 100%,
+      calc(var(--lx) + var(--at) - 19%) 100%
+    );
+  }
+  .lens-blade img {
+    transform-origin: var(--lx) var(--ly);
+  }
+  .lens[data-lens] .lens-blade {
+    visibility: visible;
+  }
+  .lens-blade[data-blade="0"] {
+    --at: -20%;
+    & img {
+      transform: scale(1.16);
+    }
+  }
+  .lens-blade[data-blade="1"] {
+    --at: -6.5%;
+    & img {
+      transform: scale(1.42);
+    }
+  }
+  .lens-blade[data-blade="2"] {
+    --at: 7%;
+    & img {
+      transform: scale(1.16);
+    }
+  }
+}
+
 @layer components {
   /* Movimento: só com preferência por animação, e o conteúdo nunca parte invisível. */
   @media (prefers-reduced-motion: no-preference) {
     .menu-in:not([hidden]) {
       animation: menu-in 180ms var(--ease-standard);
+    }
+
+    /* Entradas: data-state só existe quando o script escondeu o elemento antes. */
+    [data-reveal][data-state="hidden"] .word {
+      clip-path: polygon(0 0, 0 0, 0 0);
+    }
+    [data-reveal][data-state="shown"] .word {
+      animation: word-in 900ms var(--ease-cut) calc(var(--i) * 80ms) backwards;
+    }
+    [data-reveal="rule"][data-state="hidden"]::before {
+      transform: scaleX(0);
+    }
+    [data-reveal="rule"][data-state="shown"]::before {
+      transition: transform 1200ms var(--ease-cut);
+    }
+    [data-reveal="arm"][data-state="hidden"] {
+      clip-path: polygon(150% 0, 150% 0, 100% 100%, 100% 100%);
+    }
+    [data-reveal="arm"][data-state="shown"] {
+      animation: arm-in 1100ms var(--ease-cut);
+    }
+    [data-reveal="tile"][data-state="hidden"] {
+      clip-path: polygon(0 0, 0 0, -60% 100%, -60% 100%);
+    }
+    [data-reveal="tile"][data-state="shown"] {
+      animation: tile-in 900ms var(--ease-cut);
+    }
+    [data-reveal="tile"]:nth-child(even)[data-state="hidden"] {
+      clip-path: polygon(160% 0, 160% 0, 100% 100%, 100% 100%);
+    }
+    [data-reveal="tile"]:nth-child(even)[data-state="shown"] {
+      animation-name: arm-in;
+    }
+
+    /* Cada palavra vai de um cinza ainda legível à cor do texto. */
+    .fill-words .word {
+      color: color-mix(
+        in oklab,
+        var(--text-primary) calc(clamp(0, var(--p, 1) * (var(--count) + 2) - var(--i), 1) * 100%),
+        var(--border-strong)
+      );
+    }
+
+    .menu-in:not([hidden]) .menu-item {
+      animation: menu-item 420ms var(--ease-cut) calc(var(--i) * 45ms) backwards;
+    }
+
+    @supports (animation-timeline: scroll()) {
+      .scroll-line {
+        display: block;
+        animation: scroll-line linear both;
+        animation-timeline: scroll(root);
+      }
+    }
+
+    /* Troca de página: a nova entra pelo corte. As telas do projeto seguem o próprio caminho. */
+    ::view-transition-old(root) {
+      animation: none;
+    }
+    ::view-transition-new(root) {
+      animation: page-in 650ms var(--ease-cut);
+      mix-blend-mode: normal;
     }
 
     /* A imagem do projeto responde ao ponteiro como um objeto que se aproxima. */
@@ -91,11 +443,6 @@
     }
 
     @supports (animation-timeline: view()) {
-      /* A tela da frente anda um pouco mais que a de trás durante a rolagem. */
-      .drift {
-        animation: drift linear both;
-        animation-timeline: view();
-      }
       /* As barras crescem até o valor quando entram na janela. */
       .grow-x {
         transform-origin: left;
@@ -107,18 +454,48 @@
   }
 }
 
+@keyframes arm-in {
+  from {
+    clip-path: polygon(150% 0, 250% 0, 200% 100%, 100% 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, -50% 100%);
+  }
+}
+@keyframes tile-in {
+  from {
+    clip-path: polygon(-60% 0, 0 0, -60% 100%, -120% 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 160% 0, 100% 100%, 0 100%);
+  }
+}
+@keyframes menu-item {
+  from {
+    clip-path: polygon(0 0, 0 0, -30% 100%, -30% 100%);
+    translate: 1.5rem 0;
+  }
+  to {
+    clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%);
+  }
+}
+@keyframes scroll-line {
+  from {
+    scale: 0 1;
+  }
+}
+@keyframes page-in {
+  from {
+    clip-path: polygon(150vw 0, 250vw 0, 200vw 100vh, 100vw 100vh);
+  }
+  to {
+    clip-path: polygon(0 0, 200vw 0, 150vw 100vh, -50vw 100vh);
+  }
+}
 @keyframes menu-in {
   from {
     opacity: 0;
     translate: 0 -0.5rem;
-  }
-}
-@keyframes drift {
-  from {
-    translate: 0 6%;
-  }
-  to {
-    translate: 0 -6%;
   }
 }
 @keyframes grow-x {

@@ -1,17 +1,19 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Button } from '../components/Button'
 import { Container } from '../components/Container'
+import { KineticText } from '../components/KineticText'
 import { ProjectStage } from '../components/ProjectStage'
-import { SectionHeading } from '../components/SectionHeading'
 import { projects, type ProjectId } from '../data/projects'
 import { useHref, useLanguage } from '../i18n/context'
+import type { CutId } from '../motion/cuts'
+import { mountGallery } from '../motion/gallery'
 
 function Title({ id }: { id: ProjectId }) {
   const { t } = useLanguage()
   return (
     <>
-      <h3 id={`${id}-title`} className="text-heading font-semibold">
-        {projects[id].name}
+      <h3 id={`${id}-title`} data-reveal="words" className="text-room font-semibold text-balance">
+        <KineticText>{projects[id].name}</KineticText>
       </h3>
       <p className="mt-4 max-w-[22ch] text-title text-balance">{t.projects.items[id].tagline}</p>
     </>
@@ -44,54 +46,97 @@ function Details({ id }: { id: ProjectId }) {
   )
 }
 
-function Band({ id, className = '', children }: { id: ProjectId; className?: string; children: ReactNode }) {
+interface RoomProps {
+  id: ProjectId
+  /** Traço do monograma que abre a sala */
+  cut: CutId
+  className?: string
+  children: ReactNode
+}
+
+function Room({ id, cut, className = '', children }: RoomProps) {
   return (
-    <article
-      data-surface={projects[id].surface}
-      aria-labelledby={`${id}-title`}
-      className="group/band relative overflow-clip"
-    >
-      <Container className={className}>{children}</Container>
-    </article>
+    <div className="room" data-cut={cut}>
+      <article
+        data-surface={projects[id].surface}
+        aria-labelledby={`${id}-title`}
+        className="room-view group/band overflow-clip"
+      >
+        <Container className={`room-body ${className}`}>{children}</Container>
+      </article>
+    </div>
   )
 }
 
-/** Cada projeto ocupa uma faixa com a própria paleta e uma composição diferente. */
-export function Projects() {
-  const { t } = useLanguage()
+/** As telas do produto. A moldura interna dá folga ao corte para não aparar sombras. */
+function Stage({ id, className = '' }: { id: ProjectId; className?: string }) {
   return (
-    <section id="projects" data-nav="projects" data-surface="light" aria-labelledby="projects-title">
-      <Container className="pt-section pb-12 lg:pb-16">
-        <SectionHeading id="projects-title" title={t.projects.title} intro={t.projects.intro} />
-      </Container>
+    <div className={`stage ${className}`}>
+      <div className="-m-16 flex justify-center p-16 *:grow">
+        <ProjectStage id={id} />
+      </div>
+    </div>
+  )
+}
 
-      <Band id="cortes-studio" className="grid gap-11 py-band lg:grid-cols-12 lg:items-center lg:gap-10">
-        <div className="lg:col-span-4">
+function Opening() {
+  const { t } = useLanguage()
+  const [first, ...rest] = t.projects.title.split(' ')
+  return (
+    <div className="room" data-cut="arm">
+      <div className="room-view overflow-clip" data-surface="indigo">
+        <Container className="room-body flex flex-col justify-between gap-12 py-band lg:py-16">
+          {/* As duas linhas correm em sentidos opostos com a rolagem. */}
+          <h2 id="projects-title" className="text-opening font-semibold">
+            <span className="slide block [--way:-1]">{first} </span>
+            <span className="slide block lg:text-right">{rest.join(' ')}</span>
+          </h2>
+          <p className="max-w-text text-lg lg:text-title lg:max-w-[30em]">{t.projects.intro}</p>
+        </Container>
+      </div>
+    </div>
+  )
+}
+
+/** Uma exposição: cada projeto é uma sala com a própria paleta, composição e entrada. */
+export function Projects() {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => mountGallery(ref.current!), [])
+  return (
+    <section ref={ref} id="projects" data-nav="projects" aria-labelledby="projects-title" className="rooms">
+      <Opening />
+
+      <Room
+        id="cortes-studio"
+        cut="arm"
+        className="grid gap-11 py-band lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-8"
+      >
+        <div className="room-text lg:col-span-4">
           <Title id="cortes-studio" />
           <div className="mt-8">
             <Details id="cortes-studio" />
           </div>
         </div>
-        <div className="stage lg:col-span-8 lg:bleed-r">
-          <ProjectStage id="cortes-studio" />
-        </div>
-      </Band>
+        <Stage id="cortes-studio" className="lg:col-span-8 lg:bleed-r" />
+      </Room>
 
-      <Band id="keenly" className="grid gap-11 py-band lg:grid-cols-12 lg:items-center lg:gap-10">
-        <div className="lg:order-2 lg:col-span-4 lg:pl-4">
+      <Room
+        id="keenly"
+        cut="diagonal"
+        className="grid gap-11 py-band lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-8"
+      >
+        <div className="room-text lg:order-2 lg:col-span-4 lg:pl-4">
           <Title id="keenly" />
           <div className="mt-8">
             <Details id="keenly" />
           </div>
         </div>
-        <div className="stage lg:order-1 lg:col-span-8">
-          <ProjectStage id="keenly" />
-        </div>
-      </Band>
+        <Stage id="keenly" className="lg:order-1 lg:col-span-8" />
+      </Room>
 
-      {/* flow-root: sem ele a margem negativa passaria para a faixa seguinte. */}
-      <Band id="seetable" className="flow-root pt-band">
-        <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-10">
+      {/* Os aparelhos sobem da base da sala: o corte é intencional. */}
+      <Room id="seetable" cut="peak" className="flow-root pt-band lg:pt-12">
+        <div className="room-text grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-10">
           <div className="lg:col-span-7">
             <Title id="seetable" />
           </div>
@@ -99,23 +144,18 @@ export function Projects() {
             <Details id="seetable" />
           </div>
         </div>
-        {/* Os aparelhos sobem da base da faixa: o corte é intencional. */}
-        <div className="stage mt-14 -mb-[22%] md:-mb-[14%] lg:mt-16">
-          <ProjectStage id="seetable" />
-        </div>
-      </Band>
+        <Stage id="seetable" className="mt-14 -mb-[22%] md:-mb-[14%] lg:mt-12" />
+      </Room>
 
-      <Band id="kaazy" className="grid gap-11 py-band lg:grid-cols-12 lg:items-center lg:gap-10">
-        <div className="stage order-2 lg:order-1 lg:col-span-8 lg:bleed-l">
-          <ProjectStage id="kaazy" />
-        </div>
-        <div className="order-1 lg:order-2 lg:col-span-4">
+      <Room id="kaazy" cut="strokes" className="grid gap-11 py-band lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-8">
+        <Stage id="kaazy" className="order-2 lg:order-1 lg:col-span-8 lg:bleed-l" />
+        <div className="room-text order-1 lg:order-2 lg:col-span-4">
           <Title id="kaazy" />
           <div className="mt-8">
             <Details id="kaazy" />
           </div>
         </div>
-      </Band>
+      </Room>
     </section>
   )
 }

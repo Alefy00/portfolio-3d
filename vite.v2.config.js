@@ -65,5 +65,11 @@ export default defineConfig(({ isPreview }) => ({
     // O Three.js sai em um chunk próprio por causa do import() em HeroVisual.
     // Ele passa de 500 kB sem gzip e nunca participa do carregamento inicial.
     chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        // Usados pela página e pela cena 3D. Sem isto o Rollup os funde na página inicial.
+        manualChunks: (id) => (/[\\/]src[\\/]motion[\\/]/.test(id) ? 'motion' : undefined),
+      },
+    },
   },
 }))

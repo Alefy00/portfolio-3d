@@ -1,12 +1,18 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Footer } from './components/Footer'
 import { Navigation } from './components/Navigation'
 import { useLanguage } from './i18n/context'
 import { LanguageProvider } from './i18n/LanguageProvider'
 import type { Language, Route } from './lib/routes'
+import { startMagnetic } from './motion/magnetic'
+import { startReveals } from './motion/reveal'
 
 function Layout({ children }: { children: ReactNode }) {
   const { t } = useLanguage()
+  useEffect(() => {
+    const stops = [startReveals(), startMagnetic()]
+    return () => stops.forEach((stop) => stop())
+  }, [])
   return (
     <div id="top">
       <a
