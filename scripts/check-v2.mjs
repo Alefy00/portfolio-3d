@@ -337,7 +337,7 @@ async function language() {
   check(
     'idioma: a página inicial lembra a escolha',
     (await visitor.evaluate(() => document.documentElement.lang)) === 'en-US' &&
-      (await visitor.textContent('h1')).startsWith('Complete digital'),
+      (await visitor.textContent('h1')).startsWith('Software engineering'),
   )
   for (const id of ids) {
     await visitor.goto(`${origin}/projetos/${id}`)
@@ -466,6 +466,14 @@ async function caseStudy() {
     ['Arquitetura', 'architecture'],
   ]) {
     await index.getByRole('link', { name }).click()
+    // Primeiro o capítulo chega, depois a rolagem para: com a máquina cheia ela hesita no caminho.
+    await page
+      .waitForFunction(
+        (target) => document.querySelector('nav[aria-label="Neste estudo"] [aria-current]')?.hash === `#${target}`,
+        id,
+        { polling: 50, timeout: 5000 },
+      )
+      .catch(() => {})
     await settled(page)
     const { gap, current } = await page.evaluate((target) => {
       const nav = document.querySelector('nav[aria-label="Neste estudo"]')
@@ -494,10 +502,19 @@ async function caseStudy() {
   if (shots) await save(await page.screenshot(), 'captura-ampliada')
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'detached' })
-  check(
-    'ampliar: Esc fecha, devolve o foco e libera a rolagem',
-    await zoom.evaluate((el) => document.activeElement === el && !document.documentElement.style.overflow),
+  // O React libera a rolagem logo depois de tirar o diálogo da página.
+  const released = await zoom.elementHandle().then((link) =>
+    page
+      .waitForFunction((el) => document.activeElement === el && !document.documentElement.style.overflow, link, {
+        polling: 50,
+        timeout: 3000,
+      })
+      .then(
+        () => true,
+        () => false,
+      ),
   )
+  check('ampliar: Esc fecha, devolve o foco e libera a rolagem', released)
   check('estudo: console limpo', !errors.length, errors)
   await context.close()
 }
@@ -782,7 +799,9 @@ async function portrait() {
     const still = options.reducedMotion === 'reduce'
     const before = await page.getAttribute('.portrait', 'data-state')
     const height = await page.evaluate(() => document.documentElement.scrollHeight)
-    await page.evaluate(() => document.querySelector('.portrait').scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await page.evaluate(() =>
+      document.querySelector('.portrait').scrollIntoView({ block: 'center', behavior: 'instant' }),
+    )
     await page.waitForFunction(() => document.querySelector('.portrait img').naturalWidth > 0, null, { polling: 50 })
     await page.waitForTimeout(1600)
     const now = await page.evaluate(() => {
@@ -879,8 +898,11 @@ async function motion() {
         () => true,
         () => false,
       )
-    const name = await page.evaluate(() => (document.activeElement.name ?? '') + document.activeElement.textContent)
-    if (!reached) lost.push(name)
+    const [tag, name] = await page.evaluate(() => {
+      const el = document.activeElement
+      return [el.tagName, (el.name ?? '') + el.textContent]
+    })
+    if (!reached) lost.push(`${stops + 1}: ${tag} ${name.trim().slice(0, 40)}`)
     if (name === 'Voltar ao topo') break
   }
   check(`foco: ${stops + 1} paradas de Tab ficam à vista com as salas ativas`, stops < 80 && !lost.length, lost)
@@ -1006,6 +1028,62 @@ async function withoutScript() {
         .map((el) => el.textContent),
     )
   check('sem JavaScript: a página inicial não esconde nada', !cut.length, cut)
+  await context.close()
+}
+
+/** Textos aprovados: títulos inteiros em toda largura e o currículo do idioma em todo botão. */
+async function editorial() {
+  const copy = {
+    '/': {
+      role: 'Software Engineer & Full Stack Developer',
+      hero: 'Engenharia de software com foco na experiência.',
+      about: 'Engenharia que vai além da interface.',
+      contact: 'Vamos construir algo juntos.',
+      resume: '/curriculo/alefy-xavier-curriculo.pdf',
+    },
+    '/en': {
+      role: 'Software Engineer & Full Stack Developer',
+      hero: 'Software engineering with a focus on user experience.',
+      about: 'Engineering beyond the interface.',
+      contact: 'Let’s build something together.',
+      resume: '/curriculo/alefy-xavier-resume.pdf',
+    },
+  }
+  const resumes = (page) => page.$$eval('a[href$=".pdf"]', (links) => links.map((a) => a.getAttribute('href')))
+  const { page, context, errors } = await open('/')
+  for (const [path, text] of Object.entries(copy)) {
+    // A segunda volta chega pelo seletor de idioma, sem recarregar a página.
+    if (path === '/en') {
+      await page.locator('header').getByRole('button', { name: /^EN/ }).click()
+      await page.waitForURL('**/en')
+      await page.waitForFunction((title) => document.querySelector('h1')?.textContent === title, text.hero)
+    }
+    for (const id of ['hero', 'about', 'contact'])
+      check(`textos: ${path} título de ${id}`, (await page.textContent(`#${id}-title`)) === text[id])
+    check(`textos: ${path} identificação`, (await page.getByText(text.role, { exact: true }).count()) >= 1)
+    const links = await resumes(page)
+    check(
+      `currículo: ${path} leva ao PDF do idioma no topo, no início e no contato`,
+      links.length >= 3 && links.every((href) => href === text.resume),
+      links,
+    )
+    const file = await fetch(origin + text.resume)
+    check(`currículo: ${text.resume} abre como PDF`, file.ok && file.headers.get('content-type') === 'application/pdf')
+    for (const [width, height] of [...viewports, [1180, 820]]) {
+      await page.setViewportSize({ width, height })
+      const bad = await page.evaluate(() =>
+        ['hero', 'about', 'contact'].filter((id) => {
+          const title = document.getElementById(`${id}-title`)
+          const words = [...title.querySelectorAll('.word')].map((w) => w.getBoundingClientRect())
+          const lines = new Set(words.map((w) => Math.round(w.top))).size
+          return !words.length || lines > 4 || words.some((w) => w.left < 0 || w.right > innerWidth)
+        }),
+      )
+      check(`textos: ${path} títulos cabem em ${width} px`, !bad.length, bad)
+    }
+    await page.setViewportSize({ width: 1280, height: 720 })
+  }
+  check('textos: sem erros no console', !errors.length, errors)
   await context.close()
 }
 
@@ -1226,7 +1304,9 @@ try {
   // O que mede tempo ou foco roda antes, com a máquina mais livre.
   await Promise.all([isChrome && visual, language, keyboard].map(run))
   await Promise.all([isChrome && gallery, isChrome && motion].map(run))
-  await Promise.all([navigation, caseStudy, form, portrait, withoutScript, notFound, isChrome && files].map(run))
+  await Promise.all(
+    [navigation, caseStudy, form, portrait, editorial, withoutScript, notFound, isChrome && files].map(run),
+  )
   await run(untranslated)
   await pool(layouts, isChrome ? 8 : 4)
 } finally {

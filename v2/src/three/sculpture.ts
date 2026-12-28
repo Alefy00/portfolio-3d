@@ -504,6 +504,7 @@ export async function createSculpture(
   // O vidro desenha a cena duas vezes, com shaders próprios para cada passagem. Compila em
   // paralelo, fora do caminho, e entra enquanto o braço ainda não apareceu na construção.
   let glassReady = false
+  let compiling = Promise.resolve()
   const prepareGlass = async () => {
     const pass = new WebGLRenderTarget(1, 1, { type: HalfFloatType })
     arm.material = glass
@@ -517,7 +518,7 @@ export async function createSculpture(
     glassReady = true
   }
   // Sem compilação paralela (Firefox), preparar o vidro travaria a página: fica o esmalte.
-  if (quality.glass && renderer.extensions.has('KHR_parallel_shader_compile')) void prepareGlass()
+  if (quality.glass && renderer.extensions.has('KHR_parallel_shader_compile')) compiling = prepareGlass()
 
   return {
     render,
@@ -526,7 +527,9 @@ export async function createSculpture(
       glassReady = false
       arm.material = enamel
     },
-    dispose() {
+    // O Three.js consulta os materiais até o fim da compilação: liberar antes disso gera erro.
+    async dispose() {
+      await compiling
       ;[bladeGeometry, armGeometry, wallGeometry, fragments.geometry, backdrop.geometry].forEach((g) => g.dispose())
       ;[front, body, enamel, glass, depth, wallMaterial, fragments.material, backdrop.material].forEach((m) => m.dispose())
       environment.dispose()
