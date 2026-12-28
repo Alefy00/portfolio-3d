@@ -48,11 +48,11 @@ export function Contact() {
           <h2
             id="contact-title"
             data-reveal="words"
-            className="mt-8 text-closing font-semibold text-balance lg:mt-0 lg:max-w-[6.5em]"
+            className="mt-8 text-closing font-semibold text-balance lg:mt-0 lg:max-w-[6.5em] lg:max-xl:text-[calc(13.7vw-4.25rem)]"
           >
             <KineticText>{t.contact.title}</KineticText>
           </h2>
-          <p className="mt-6 max-w-[30rem] text-lg text-secondary lg:max-w-[24rem]">
+          <p className="mt-6 max-w-[30rem] text-lg text-secondary lg:max-w-[24rem] lg:max-xl:max-w-[19rem]">
             {canSend ? t.contact.intro : `${t.contact.unavailable} ${profile.email}.`}
           </p>
           <p className="mt-6 w-fit">

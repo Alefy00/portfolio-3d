@@ -122,10 +122,10 @@ export const pt: Dictionary = {
     },
   },
   hero: {
-    headline: 'Produtos digitais completos, da arquitetura ao toque.',
-    role: 'Software Engineer e Desenvolvedor Full Stack com foco em front-end',
+    headline: 'Engenharia de software com foco na experiência.',
+    role: 'Software Engineer & Full Stack Developer',
     intro:
-      'Desde 2023 projeto e construo aplicações web e mobile por inteiro: o modelo de dados, as integrações e cada interação na tela.',
+      'Desenvolvo aplicações web e mobile, unindo tecnologia, performance e interfaces que fazem sentido para quem as utiliza.',
     exploreProjects: 'Explorar projetos',
     resume: 'Acessar currículo',
     companies: 'Empresas em que trabalhei',
@@ -269,11 +269,11 @@ export const pt: Dictionary = {
     },
   },
   about: {
-    lead: 'Construo produtos digitais, do modelo de dados à tela que a pessoa usa.',
+    lead: 'Engenharia que vai além da interface.',
     paragraphs: [
-      'Sou Software Engineer e Desenvolvedor Full Stack com foco em front-end, com atuação profissional desde 2023. Passei por e-commerce, aplicativo móvel e aplicações usadas na América Latina.',
-      'Nos projetos próprios, a interface é só uma parte. Também decido o modelo de dados, as permissões, as filas e o que acontece quando um serviço externo falha.',
-      'Procuro medir o que mudo: tempo de carregamento, erros que voltam, testes que simulam acesso indevido. Isso mostra se a mudança valeu o custo.',
+      'Sou desenvolvedor Full Stack com foco em Front-End, formado em Análise e Desenvolvimento de Sistemas. Desde 2023, atuo no desenvolvimento de aplicações web e mobile, com experiência em e-commerce, produtos digitais e aplicações utilizadas na América Latina.',
+      'Minha atuação combina tecnologias como Angular, React e TypeScript com desenvolvimento back-end, integração de APIs e bancos de dados. Busco compreender cada produto como um todo, desde sua arquitetura até a experiência final do usuário.',
+      'Acredito que um bom software é resultado do equilíbrio entre qualidade técnica, performance, usabilidade e atenção aos detalhes.',
     ],
     focusTitle: 'Atuação',
     focus: ['Aplicações web e mobile', 'Integrações, backend e dados'],
@@ -316,8 +316,8 @@ export const pt: Dictionary = {
     alt: 'Ilustração conceitual: um comandante à frente de pequenos soldados em uma trilha de pedra na floresta',
   },
   contact: {
-    title: 'Vamos conversar',
-    intro: 'Escreva sobre a vaga, o projeto ou a dúvida técnica. Respondo por e-mail.',
+    title: 'Vamos construir algo juntos.',
+    intro: 'Estou aberto a novas oportunidades, projetos e colaborações. Entre em contato para conversarmos.',
     email: 'E-mail',
     formTitle: 'Enviar mensagem',
     name: 'Nome',
