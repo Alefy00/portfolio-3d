@@ -67,7 +67,8 @@ const check = (name, ok, detail = '') => results.push({ name, ok: Boolean(ok), d
 /** Avisos do próprio navegador de teste, sem efeito para quem visita. */
 const harmless = {
   webkit: /preloaded using link preload/,
-  firefox: /KHR_parallel_shader_compile|Skipped ViewTransition due to document being hidden/,
+  firefox:
+    /KHR_parallel_shader_compile|generateMipmap: Tex image .* lazy initialization|Skipped ViewTransition due to document being hidden/,
 }
 
 async function open(path = '/', options = {}, engine = browser, prepare) {
@@ -160,10 +161,10 @@ function measure(art) {
       !el.querySelector('h1,h2,h3,p,li,dt,dd,label,button,a'),
   )
   const boxes = texts.map((el) => ({ el, rects: lines(el) }))
-  const pictures = [...document.querySelectorAll('[data-hero-visual], main :not([data-hero-visual]) > img')]
-    .filter(visible)
+  const pictures = [...document.querySelectorAll('[data-hero-art], main :not([data-hero-art], .lens-blade) > img')]
+    .filter((el) => visible(el) && !el.closest('.room, [data-closing-art]'))
     .flatMap((el) => {
-      if (!el.matches('[data-hero-visual]')) return [shown(el)]
+      if (!el.matches('[data-hero-art]')) return [shown(el)]
       const b = box(el)
       return art.map(([x, y, size]) => ({
         left: b.left + x * b.width - 2,
@@ -190,6 +191,8 @@ function measure(art) {
     overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     clipped: boxes
       .filter(({ rects }) => rects.some((x) => x.left < 0 || x.right > innerWidth + 0.5))
+      // As linhas da abertura chegam de fora da janela. A posição final é conferida em gallery().
+      .filter(({ el }) => !el.querySelector('.slide'))
       .map(({ el }) => name(el)),
     covered: boxes.filter(({ rects }) => rects.some((x) => pictures.some((p) => hit(x, p)))).map(({ el }) => name(el)),
     crossing: crossing.map(({ el }) => name(el)),
@@ -334,7 +337,7 @@ async function language() {
   check(
     'idioma: a página inicial lembra a escolha',
     (await visitor.evaluate(() => document.documentElement.lang)) === 'en-US' &&
-      (await visitor.textContent('h1')).startsWith('I turn'),
+      (await visitor.textContent('h1')).startsWith('Complete digital'),
   )
   for (const id of ids) {
     await visitor.goto(`${origin}/projetos/${id}`)
@@ -402,14 +405,22 @@ async function navigation() {
   ]) {
     await nav(name).click()
     await page.waitForTimeout(isChrome ? 1100 : 1500)
-    const top = await page.evaluate((target) => document.getElementById(target).getBoundingClientRect().top, id)
+    // Projetos abre sobre o fim do hero: o que precisa estar à vista é o título.
+    const top = await page.evaluate(
+      (target) => document.querySelector(target).getBoundingClientRect().top,
+      `#${id}${id === 'projects' ? '-title' : ''}`,
+    )
     check(
       `navegação: ${name} rola até a seção e fica ativo`,
       (await nav(name).getAttribute('aria-current')) === 'true' && top > -5 && top < 400,
       top,
     )
   }
-  await page.locator('main a', { hasText: 'Ver estudo de caso' }).nth(2).click()
+  // O foco leva até a sala, como faz quem usa o teclado.
+  const third = page.locator('main a', { hasText: 'Ver estudo de caso' }).nth(2)
+  await third.focus()
+  await page.waitForTimeout(700)
+  await third.click()
   await page.waitForURL('**/projetos/seetable')
   await page.waitForTimeout(700) // fim da transição entre páginas
   check('navegação: estudo abre pelo link da página inicial', (await page.textContent('h1')) === 'Seetable')
@@ -422,7 +433,7 @@ async function navigation() {
   check('navegação: próximo projeto e botão voltar', (await page.textContent('h1')) === 'Seetable')
   await page.locator('header nav a:visible', { hasText: 'Experiência' }).click()
   await page.waitForURL('**/#experience')
-  await page.waitForTimeout(800)
+  await page.waitForTimeout(2200)
   const top = await page.evaluate(() => document.getElementById('experience').getBoundingClientRect().top)
   check('navegação: do estudo para uma seção da página inicial', top > -5 && top < 400, top)
   check('navegação: console limpo', !errors.length, errors)
@@ -679,26 +690,176 @@ async function form() {
   await context.close()
 }
 
+/** Vai direto a um trecho e espera a rolagem amortecida assentar. */
+async function jump(page, selector) {
+  await page.evaluate((q) => document.querySelector(q).scrollIntoView({ behavior: 'instant' }), selector)
+  await page.waitForTimeout(1900)
+}
+
+const countFrames = (page) =>
+  page.evaluate(async () => {
+    let calls = 0
+    const original = window.requestAnimationFrame
+    window.requestAnimationFrame = (callback) => {
+      calls++
+      return original(callback)
+    }
+    await new Promise((done) => setTimeout(done, 600))
+    window.requestAnimationFrame = original
+    return calls
+  })
+
+/**
+ * Galeria em salas: em cada tamanho e idioma, toda sala aberta fica no lugar,
+ * com texto e botão inteiros na tela e sem captura por cima do texto.
+ */
+async function gallery() {
+  const sizes = [
+    [1024, 620],
+    [1280, 620],
+    [1366, 768],
+    [1920, 1080],
+  ]
+  await Promise.all(
+    sizes.flatMap(([width, height]) =>
+      ['/', '/en'].map(async (path) => {
+        const { page, context, errors } = await open(path, { viewport: { width, height } })
+        const problems = await page.evaluate(async () => {
+          const found = []
+          const header = document.querySelector('header').offsetHeight
+          const view = innerHeight - header
+          const hit = (a, b) =>
+            a.left < b.right - 2 && a.right > b.left + 2 && a.top < b.bottom - 2 && a.bottom > b.top + 2
+          for (const [i, room] of [...document.querySelectorAll('.room')].entries()) {
+            const start = room.getBoundingClientRect().top + scrollY - header
+            scrollTo({ top: start + view * (i ? 1.15 : 0.5), behavior: 'instant' })
+            await new Promise((done) => setTimeout(done, 750))
+            if (Math.abs(room.querySelector('.room-view').getBoundingClientRect().top - header) > 1.5)
+              found.push(`sala ${i} fora do lugar`)
+            const texts = [...room.querySelectorAll('h2 > span,h3,p,dd,a')].map((el) => {
+              const range = document.createRange()
+              range.selectNodeContents(el)
+              return { el, box: range.getBoundingClientRect() }
+            })
+            for (const { el, box } of texts)
+              if (box.top < header || box.bottom > innerHeight || box.left < 0 || box.right > innerWidth)
+                found.push(`sala ${i}: ${el.textContent.slice(0, 24)} fora da tela`)
+            for (const layer of room.querySelectorAll('.layer'))
+              if (texts.some(({ box }) => hit(box, layer.getBoundingClientRect())))
+                found.push(`sala ${i}: captura sobre o texto`)
+          }
+          return found
+        })
+        check(`galeria ${path} ${width}x${height}: salas inteiras e legíveis`, !problems.length, problems)
+        check(`galeria ${path} ${width}x${height}: console limpo`, !errors.length, errors)
+        await context.close()
+      }),
+    ),
+  )
+}
+
+/** Com movimento ligado, a rolagem continua nativa e o foco nunca cai em algo recortado. */
+async function motion() {
+  const { page, context, errors } = await open('/', { viewport: { width: 1280, height: 800 } })
+  await page.mouse.move(640, 400)
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 250)
+  await page.waitForTimeout(700)
+  const wheel = await page.evaluate(() => scrollY)
+  check('rolagem: a roda move a página exatamente o que a pessoa pediu', Math.abs(wheel - 1000) < 2, wheel)
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
+      scrollTo({ top: y, behavior: 'instant' })
+      await new Promise((done) => setTimeout(done, 50))
+    }
+  })
+  const shifts = await page.evaluate(
+    () =>
+      new Promise((done) => {
+        const list = []
+        new PerformanceObserver((entries) =>
+          entries.getEntries().forEach((e) => {
+            const from = e.sources[0]
+            if (!e.hadRecentInput)
+              list.push([e.value, `${from?.node?.className} ${from?.previousRect.y} > ${from?.currentRect.y}`])
+          }),
+        ).observe({ type: 'layout-shift', buffered: true })
+        setTimeout(() => done(list), 200)
+      }),
+  )
+  const shift = shifts.reduce((sum, [value]) => sum + value, 0)
+  check('estabilidade: sem deslocamento de layout ao percorrer a página', shift < 0.01, shifts)
+  await jump(page, '#top')
+
+  // Tab de verdade, do primeiro link ao rodapé, esperando a rolagem suave chegar em cada parada.
+  const lost = []
+  let stops = 0
+  for (; stops < 80; stops++) {
+    await page.keyboard.press('Tab')
+    const reached = await page
+      .waitForFunction(
+        () => {
+          const el = document.activeElement
+          const { left, top, width, height } = el.getBoundingClientRect()
+          return el !== document.body && el.contains(document.elementFromPoint(left + width / 2, top + height / 2))
+        },
+        null,
+        { polling: 50, timeout: 3000 },
+      )
+      .then(
+        () => true,
+        () => false,
+      )
+    const name = await page.evaluate(() => (document.activeElement.name ?? '') + document.activeElement.textContent)
+    if (!reached) lost.push(name)
+    if (name === 'Voltar ao topo') break
+  }
+  check(`foco: ${stops + 1} paradas de Tab ficam à vista com as salas ativas`, stops < 80 && !lost.length, lost)
+  await page.waitForTimeout(600)
+  const hidden = await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
+      scrollTo({ top: y, behavior: 'instant' })
+      await new Promise((done) => setTimeout(done, 60))
+    }
+    await new Promise((done) => setTimeout(done, 400))
+    return [...document.querySelectorAll('[data-reveal][data-state="hidden"]')].map((el) => el.textContent.slice(0, 30))
+  })
+  check('entradas: depois de percorrer a página nada fica escondido', !hidden.length, hidden)
+  check('movimento: console limpo', !errors.length, errors)
+  await context.close()
+}
+
 async function visual() {
-  const isScene = (r) => /mountMonogram/.test(r)
+  const isScene = (r) => /mountSignature/.test(r)
   const state = (page) => page.getAttribute('[data-hero-visual]', 'data-hero-visual')
   const viewport = { width: 1440, height: 900 }
 
   const on = await open('/', { viewport })
   check('3D: cena substitui a imagem no desktop', await waitScene(on.page))
-  await on.page.waitForTimeout(3000)
-  const idleFrames = await on.page.evaluate(async () => {
-    let calls = 0
-    const original = window.requestAnimationFrame
-    window.requestAnimationFrame = (cb) => {
-      calls++
-      return original(cb)
-    }
-    await new Promise((r) => setTimeout(r, 1000))
-    window.requestAnimationFrame = original
-    return calls
+  // Desenha enquanto está à vista e para quando sai dela ou quando a aba fica oculta.
+  const running = (page) => page.getAttribute('.signature-canvas', 'data-running')
+  check('3D: anima com o palco à vista', (await running(on.page)) === 'true')
+  await jump(on.page, '#experience')
+  const idleFrames = await countFrames(on.page)
+  check('3D: fora da tela não pede nenhum quadro', (await running(on.page)) === 'false' && !idleFrames, idleFrames)
+  await jump(on.page, '#contact')
+  check(
+    '3D: a mesma tela reaparece no encerramento',
+    (await running(on.page)) === 'true' &&
+      (await on.page.locator('[data-closing-stage] > .signature-canvas').count()) === 1 &&
+      (await on.page.locator('canvas').count()) === 1,
+  )
+  await jump(on.page, '#top')
+  await on.page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+    document.dispatchEvent(new Event('visibilitychange'))
   })
-  check('3D: nenhum quadro desenhado em repouso', idleFrames === 0, idleFrames)
+  const hiddenFrames = await countFrames(on.page)
+  check('3D: aba oculta não pede nenhum quadro', (await running(on.page)) === 'false' && !hiddenFrames, hiddenFrames)
+  await on.page.evaluate(() => {
+    delete document.hidden
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  check('3D: console limpo', !on.errors.length, on.errors)
   await on.page.evaluate(() =>
     document
       .querySelector('[data-hero-visual] canvas')
@@ -720,9 +881,15 @@ async function visual() {
     '3D: movimento reduzido usa imagem e não baixa o Three.js',
     (await state(cases[0].page)) === 'poster' && !cases[0].requests.some(isScene),
   )
+  await waitScene(cases[1].page)
+  const mobileCanvas = await cases[1].page.evaluate(() => {
+    const canvas = document.querySelector('.signature-canvas')
+    return canvas && { ratio: canvas.width / canvas.clientWidth, height: canvas.clientHeight / innerHeight }
+  })
   check(
-    '3D: mobile usa imagem e não baixa o Three.js',
-    (await state(cases[1].page)) === 'poster' && !cases[1].requests.some(isScene),
+    '3D: celular usa a versão leve, só na faixa da escultura',
+    mobileCanvas && mobileCanvas.ratio <= 1.5 && mobileCanvas.height < 0.5,
+    mobileCanvas,
   )
   const loaded = await cases[2].page.evaluate(() => document.querySelector('[data-hero-visual] img').naturalWidth > 0)
   // O próprio Three.js escreve no console quando não consegue criar o contexto.
@@ -749,6 +916,15 @@ async function withoutScript() {
     'sem JavaScript: o estudo aparece inteiro',
     (await page.textContent('h1')) === 'Cortes Studio' && (await page.locator('h2').count()) > 6,
   )
+  await page.goto(`${origin}/`)
+  const cut = await page
+    .locator('main :is(h1,h2,h3,p,a)')
+    .evaluateAll((all) =>
+      all
+        .filter((el) => !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }))
+        .map((el) => el.textContent),
+    )
+  check('sem JavaScript: a página inicial não esconde nada', !cut.length, cut)
   await context.close()
 }
 
@@ -968,6 +1144,7 @@ try {
   )
   // O que mede tempo ou foco roda antes, com a máquina mais livre.
   await Promise.all([isChrome && visual, language, keyboard].map(run))
+  await Promise.all([isChrome && gallery, isChrome && motion].map(run))
   await Promise.all([navigation, caseStudy, form, withoutScript, notFound, isChrome && files].map(run))
   await run(untranslated)
   await pool(layouts, isChrome ? 8 : 4)
