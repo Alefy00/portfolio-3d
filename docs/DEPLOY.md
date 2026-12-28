@@ -41,7 +41,7 @@ A V1 já usa as mesmas três em produção. Para testar o formulário na prévia
 
 1. Confira a lista de arquivos e o histórico da branch: o repositório é público.
 2. Faça o merge na `main` com commit de merge (`git merge --no-ff`). Facilita desfazer tudo de uma vez. O push da `main` publica sozinho.
-3. Confira em produção: as dez páginas, `/nada` com status 404, `/sitemap.xml`, `/robots.txt`, os currículos e um envio do formulário.
+3. Confira em produção: as dez páginas, `/nada` com status 404, `/sitemap.xml`, `/robots.txt`, os currículos e um envio do formulário. Não consulte o domínio em sequência por script: a proteção automática da Vercel passa a responder 403 para o seu IP por algum tempo.
 4. Envie o sitemap no Google Search Console e valide a imagem de compartilhamento no LinkedIn Post Inspector.
 
 ## Retorno à V1
