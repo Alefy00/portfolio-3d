@@ -76,6 +76,66 @@
 }
 
 /* Palco da escultura: o plano índigo existe em HTML e a cena 3D o redesenha igual. */
+/* Registradas para o navegador interpolar cada lâmina do retrato. */
+@property --blade-1 {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@property --blade-2 {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+@property --blade-3 {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@layer components {
+  /*
+   * Retrato: uma placa com o canto de baixo cortado na inclinação 2:1 do monograma.
+   * --run é o quanto essa inclinação anda na horizontal, da base ao topo da placa.
+   */
+  .portrait {
+    --run: 50%;
+    --band: calc((100% + var(--run)) / 3);
+    --corner: 14%;
+    position: relative;
+    aspect-ratio: 1;
+    overflow: clip;
+    margin-inline: 12% calc(var(--spacing-gutter) * -1);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--corner) * 2), calc(100% - var(--corner)) 100%, 0 100%);
+  }
+  .portrait-ink,
+  .portrait-photo {
+    position: absolute;
+    inset: 0;
+  }
+  .portrait-ink {
+    background: var(--background);
+  }
+  .portrait-photo img {
+    width: 100%;
+    height: 105%;
+    max-width: none;
+    object-fit: cover;
+  }
+  @media (min-width: 40rem) {
+    .portrait {
+      margin-inline: 0;
+    }
+  }
+  @media (min-width: 64rem) {
+    .portrait {
+      --run: 62.5%;
+      aspect-ratio: 4 / 5;
+      clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--corner) * 1.6), calc(100% - var(--corner)) 100%, 0 100%);
+    }
+  }
+}
+
 @layer components {
   .plane {
     position: absolute;
@@ -395,6 +455,47 @@
     [data-reveal="arm"][data-state="shown"] {
       animation: arm-in 1100ms var(--ease-cut);
     }
+    /* Retrato: três lâminas em índigo e, logo atrás, a foto. */
+    [data-reveal="portrait"][data-state="hidden"] {
+      --blade-1: 0;
+      --blade-2: 0;
+      --blade-3: 0;
+    }
+    [data-reveal="portrait"][data-state] > * {
+      clip-path: polygon(
+        0 0,
+        calc(var(--blade-1) * var(--band)) 0,
+        calc(var(--blade-1) * var(--band) - var(--run)) 100%,
+        calc(0% - var(--run)) 100%,
+        0 0,
+        calc(var(--band) - 0.5% * var(--blade-2)) 0,
+        calc((1 + var(--blade-2)) * var(--band)) 0,
+        calc((1 + var(--blade-2)) * var(--band) - var(--run)) 100%,
+        calc(var(--band) - 0.5% * var(--blade-2) - var(--run)) 100%,
+        calc(var(--band) - 0.5% * var(--blade-2)) 0,
+        calc(2 * var(--band) - 0.5% * var(--blade-3)) 0,
+        calc((2 + var(--blade-3)) * var(--band)) 0,
+        calc((2 + var(--blade-3)) * var(--band) - var(--run)) 100%,
+        calc(2 * var(--band) - 0.5% * var(--blade-3) - var(--run)) 100%,
+        calc(2 * var(--band) - 0.5% * var(--blade-3)) 0
+      );
+    }
+    [data-reveal="portrait"][data-state="shown"] > * {
+      --wait: 0ms;
+      animation:
+        blade-1 900ms var(--ease-cut) var(--wait) backwards,
+        blade-2 900ms var(--ease-cut) calc(var(--wait) + 110ms) backwards,
+        blade-3 900ms var(--ease-cut) calc(var(--wait) + 220ms) backwards;
+    }
+    [data-reveal="portrait"][data-state="shown"] > .portrait-photo {
+      --wait: 180ms;
+    }
+    @supports (animation-timeline: view()) {
+      .portrait-photo img {
+        animation: portrait-drift linear both;
+        animation-timeline: view();
+      }
+    }
     [data-reveal="tile"][data-state="hidden"] {
       clip-path: polygon(0 0, 0 0, -60% 100%, -60% 100%);
     }
@@ -460,6 +561,30 @@
   }
 }
 
+@keyframes blade-1 {
+  from {
+    --blade-1: 0;
+  }
+}
+@keyframes blade-2 {
+  from {
+    --blade-2: 0;
+  }
+}
+@keyframes blade-3 {
+  from {
+    --blade-3: 0;
+  }
+}
+/* A foto percorre só a sobra de 5% da própria altura: quase nada, e sem deformar. */
+@keyframes portrait-drift {
+  from {
+    transform: translateY(-4.7%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
 @keyframes arm-in {
   from {
     clip-path: polygon(150% 0, 250% 0, 200% 100%, 100% 100%);

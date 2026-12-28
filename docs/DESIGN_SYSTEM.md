@@ -129,6 +129,17 @@ O Three.js fica em um arquivo separado (133 kB com gzip), baixado depois do carr
 
 Foi usado Three.js puro em vez de React Three Fiber porque a cena é uma peça só, controlada pela rolagem; assim o arquivo fica menor.
 
+## Retrato
+
+Fica só na seção Sobre ([Portrait.tsx](../v2/src/components/Portrait.tsx)).
+
+- **Imagem:** preto e branco, com o mesmo ajuste de tom na foto inteira. Sem retoque.
+- **Forma:** no computador, 4:5, encostado no topo da seção. No tablet e no celular, 1:1 e mais perto do rosto; no celular, ele sai pela borda direita. O único recorte é o canto inferior, em 2:1.
+- **Movimento:** três lâminas em índigo abrem na inclinação do monograma e a foto entra logo atrás. Depois, uma deriva de 5% da altura acompanha a rolagem. A foto nunca é esticada.
+- **Menos movimento:** a foto aparece parada.
+
+Para trocar a foto: `node scripts/build-portrait.mjs <arquivo>`. O original não entra no repositório, e a saída não leva metadados. Ajuste os recortes no script e o texto alternativo em `v2/src/i18n`.
+
 ## Componentes
 
 Todos em [`v2/src/components/`](../v2/src/components/).

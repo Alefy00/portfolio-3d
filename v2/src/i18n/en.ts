@@ -188,7 +188,8 @@ export const en: Dictionary = {
       school: 'Centro Universitário de Brasília (CEUB)',
       period: '2021 to 2023',
     },
-    photoAlt: 'Portrait of Alefy Xavier',
+    photoAlt:
+      'Black and white portrait of Alefy Xavier in thin-framed glasses, a short beard, and a dark sweater, looking at the camera',
   },
   specialties: {
     title: 'What I work with',
