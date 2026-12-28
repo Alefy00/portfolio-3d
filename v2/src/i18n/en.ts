@@ -25,10 +25,10 @@ export const en: Dictionary = {
     },
   },
   hero: {
-    headline: 'Complete digital products, from architecture to touch.',
-    role: 'Software Engineer and Full Stack Developer focused on front-end',
+    headline: 'Software engineering with a focus on user experience.',
+    role: 'Software Engineer & Full Stack Developer',
     intro:
-      'Since 2023 I’ve been designing and building web and mobile applications end to end: the data model, the integrations, and every interaction on screen.',
+      'I build web and mobile applications that combine technology, performance, and thoughtfully crafted user interfaces.',
     exploreProjects: 'Explore projects',
     resume: 'View résumé',
     companies: 'Companies I’ve worked with',
@@ -172,11 +172,11 @@ export const en: Dictionary = {
     },
   },
   about: {
-    lead: 'I build digital products, from the data model to the screen people use.',
+    lead: 'Engineering beyond the interface.',
     paragraphs: [
-      'I’m a Software Engineer and Full Stack Developer focused on front-end, working professionally since 2023. I’ve worked on e-commerce, a mobile app, and applications used across Latin America.',
-      'In my own projects, the interface is only one part. I also decide on the data model, the permissions, the queues, and what happens when an external service fails.',
-      'I try to measure what I change: load time, errors that keep coming back, tests that simulate unauthorized access. That shows whether the change was worth its cost.',
+      'I’m a Full Stack Developer with a front-end focus and a degree in Systems Analysis and Development. Since 2023, I’ve been building web and mobile applications, with experience in e-commerce, digital products, and applications used across Latin America.',
+      'My work combines technologies such as Angular, React, and TypeScript with back-end development, API integrations, and databases. I approach each product holistically, from its architecture to the final user experience.',
+      'I believe great software is built by balancing technical quality, performance, usability, and attention to detail.',
     ],
     focusTitle: 'Focus',
     focus: ['Web and mobile applications', 'Integrations, backend, and data'],
@@ -188,7 +188,8 @@ export const en: Dictionary = {
       school: 'Centro Universitário de Brasília (CEUB)',
       period: '2021 to 2023',
     },
-    photoAlt: 'Portrait of Alefy Xavier',
+    photoAlt:
+      'Black and white portrait of Alefy Xavier in thin-framed glasses, a short beard, and a dark sweater, looking at the camera',
   },
   specialties: {
     title: 'What I work with',
@@ -214,12 +215,12 @@ export const en: Dictionary = {
     text: 'An experimental action and strategy game for mobile, built with Unity and C#. The commander moves forward and the army follows.',
     systems: 'Systems in development: movement, troop formation, combat, progression, and optimization for mobile devices.',
     status: 'Experiment in development',
-    caption: 'AI-generated concept art. Not a game screenshot.',
+    caption: 'Concept art. Not a game screenshot.',
     alt: 'Concept illustration: a commander leading small soldiers along a stone path in the forest',
   },
   contact: {
-    title: 'Let’s talk',
-    intro: 'Tell me about the role, the project, or the technical question. I’ll reply by email.',
+    title: 'Let’s build something together.',
+    intro: 'I’m open to new opportunities, projects, and collaborations. Get in touch and let’s start a conversation.',
     email: 'Email',
     formTitle: 'Send a message',
     name: 'Name',

@@ -337,7 +337,7 @@ async function language() {
   check(
     'idioma: a página inicial lembra a escolha',
     (await visitor.evaluate(() => document.documentElement.lang)) === 'en-US' &&
-      (await visitor.textContent('h1')).startsWith('Complete digital'),
+      (await visitor.textContent('h1')).startsWith('Software engineering'),
   )
   for (const id of ids) {
     await visitor.goto(`${origin}/projetos/${id}`)
@@ -404,7 +404,7 @@ async function navigation() {
     ['Contato', 'contact'],
   ]) {
     await nav(name).click()
-    await page.waitForTimeout(isChrome ? 1100 : 1500)
+    await settled(page)
     // Projetos abre sobre o fim do hero: o que precisa estar à vista é o título.
     const top = await page.evaluate(
       (target) => document.querySelector(target).getBoundingClientRect().top,
@@ -440,6 +440,18 @@ async function navigation() {
   await context.close()
 }
 
+/** Espera a rolagem suave terminar: com a máquina cheia ela passa de um segundo. */
+async function settled(page) {
+  await page.waitForTimeout(400)
+  await page.evaluate(async () => {
+    for (let last = NaN, still = 0, i = 0; still < 5 && i < 100; i++) {
+      still = scrollY === last ? still + 1 : 0
+      last = scrollY
+      await new Promise((done) => setTimeout(done, 60))
+    }
+  })
+}
+
 /** Índice de capítulos e ampliação das capturas. */
 async function caseStudy() {
   const { page, context, errors } = await open('/projetos/keenly', { viewport: { width: 1280, height: 800 } })
@@ -454,7 +466,15 @@ async function caseStudy() {
     ['Arquitetura', 'architecture'],
   ]) {
     await index.getByRole('link', { name }).click()
-    await page.waitForTimeout(isChrome ? 1100 : 1500)
+    // Primeiro o capítulo chega, depois a rolagem para: com a máquina cheia ela hesita no caminho.
+    await page
+      .waitForFunction(
+        (target) => document.querySelector('nav[aria-label="Neste estudo"] [aria-current]')?.hash === `#${target}`,
+        id,
+        { polling: 50, timeout: 5000 },
+      )
+      .catch(() => {})
+    await settled(page)
     const { gap, current } = await page.evaluate((target) => {
       const nav = document.querySelector('nav[aria-label="Neste estudo"]')
       return {
@@ -482,10 +502,19 @@ async function caseStudy() {
   if (shots) await save(await page.screenshot(), 'captura-ampliada')
   await page.keyboard.press('Escape')
   await dialog.waitFor({ state: 'detached' })
-  check(
-    'ampliar: Esc fecha, devolve o foco e libera a rolagem',
-    await zoom.evaluate((el) => document.activeElement === el && !document.documentElement.style.overflow),
+  // O React libera a rolagem logo depois de tirar o diálogo da página.
+  const released = await zoom.elementHandle().then((link) =>
+    page
+      .waitForFunction((el) => document.activeElement === el && !document.documentElement.style.overflow, link, {
+        polling: 50,
+        timeout: 3000,
+      })
+      .then(
+        () => true,
+        () => false,
+      ),
   )
+  check('ampliar: Esc fecha, devolve o foco e libera a rolagem', released)
   check('estudo: console limpo', !errors.length, errors)
   await context.close()
 }
@@ -759,6 +788,66 @@ async function gallery() {
 }
 
 /** Com movimento ligado, a rolagem continua nativa e o foco nunca cai em algo recortado. */
+/** Retrato da seção Sobre: enquadramento por tela, revelação, repouso e arquivo sem metadados. */
+async function portrait() {
+  for (const [name, options, ratio] of [
+    ['computador', { viewport: { width: 1440, height: 900 } }, 0.8],
+    ['celular', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, 1],
+    ['menos movimento', { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' }, 0.8],
+  ]) {
+    const { page, context, errors } = await open('/', options)
+    const still = options.reducedMotion === 'reduce'
+    const before = await page.getAttribute('.portrait', 'data-state')
+    const height = await page.evaluate(() => document.documentElement.scrollHeight)
+    await page.evaluate(() =>
+      document.querySelector('.portrait').scrollIntoView({ block: 'center', behavior: 'instant' }),
+    )
+    await page.waitForFunction(() => document.querySelector('.portrait img').naturalWidth > 0, null, { polling: 50 })
+    await page.waitForTimeout(1600)
+    const now = await page.evaluate(() => {
+      const frame = document.querySelector('.portrait')
+      const img = frame.querySelector('img')
+      const { width, height, right } = frame.getBoundingClientRect()
+      const photo = img.getBoundingClientRect()
+      const box = frame.getBoundingClientRect()
+      return {
+        state: frame.dataset.state,
+        ratio: width / height,
+        inside: right <= innerWidth + 1,
+        covers: photo.top <= box.top + 1 && photo.bottom >= box.bottom - 1,
+        // Escala igual nos dois eixos: a foto nunca é esticada.
+        fit: getComputedStyle(img).objectFit,
+        drift: getComputedStyle(img).animationName,
+        alt: img.alt,
+        file: img.currentSrc,
+        page: document.documentElement.scrollHeight,
+      }
+    })
+    check(
+      `retrato (${name}): revelado, na proporção certa e sem deformar`,
+      now.state === (still ? undefined : 'shown') &&
+        before === (still ? null : 'hidden') &&
+        Math.abs(now.ratio - ratio) < 0.01 &&
+        now.inside &&
+        now.covers &&
+        now.fit === 'cover' &&
+        now.page === height,
+      { before, height, ...now },
+    )
+    check(`retrato (${name}): texto alternativo descritivo`, /Alefy Xavier/.test(now.alt) && now.alt.length > 40)
+    if (still) check('retrato: sem deriva com menos movimento', now.drift === 'none', now.drift)
+    const file = Buffer.from(await (await context.request.get(now.file)).body())
+    const { exif, xmp, iptc, width } = await sharp(file).metadata()
+    check(
+      `retrato (${name}): arquivo leve e sem metadados`,
+      !exif && !xmp && !iptc && file.length < 40_000 && width >= 440,
+      { size: file.length, width },
+    )
+    check(`retrato (${name}): console limpo`, !errors.length, errors)
+    await context.close()
+  }
+}
+
 async function motion() {
   const { page, context, errors } = await open('/', { viewport: { width: 1280, height: 800 } })
   await page.mouse.move(640, 400)
@@ -809,8 +898,11 @@ async function motion() {
         () => true,
         () => false,
       )
-    const name = await page.evaluate(() => (document.activeElement.name ?? '') + document.activeElement.textContent)
-    if (!reached) lost.push(name)
+    const [tag, name] = await page.evaluate(() => {
+      const el = document.activeElement
+      return [el.tagName, (el.name ?? '') + el.textContent]
+    })
+    if (!reached) lost.push(`${stops + 1}: ${tag} ${name.trim().slice(0, 40)}`)
     if (name === 'Voltar ao topo') break
   }
   check(`foco: ${stops + 1} paradas de Tab ficam à vista com as salas ativas`, stops < 80 && !lost.length, lost)
@@ -936,6 +1028,62 @@ async function withoutScript() {
         .map((el) => el.textContent),
     )
   check('sem JavaScript: a página inicial não esconde nada', !cut.length, cut)
+  await context.close()
+}
+
+/** Textos aprovados: títulos inteiros em toda largura e o currículo do idioma em todo botão. */
+async function editorial() {
+  const copy = {
+    '/': {
+      role: 'Software Engineer & Full Stack Developer',
+      hero: 'Engenharia de software com foco na experiência.',
+      about: 'Engenharia que vai além da interface.',
+      contact: 'Vamos construir algo juntos.',
+      resume: '/curriculo/alefy-xavier-curriculo.pdf',
+    },
+    '/en': {
+      role: 'Software Engineer & Full Stack Developer',
+      hero: 'Software engineering with a focus on user experience.',
+      about: 'Engineering beyond the interface.',
+      contact: 'Let’s build something together.',
+      resume: '/curriculo/alefy-xavier-resume.pdf',
+    },
+  }
+  const resumes = (page) => page.$$eval('a[href$=".pdf"]', (links) => links.map((a) => a.getAttribute('href')))
+  const { page, context, errors } = await open('/')
+  for (const [path, text] of Object.entries(copy)) {
+    // A segunda volta chega pelo seletor de idioma, sem recarregar a página.
+    if (path === '/en') {
+      await page.locator('header').getByRole('button', { name: /^EN/ }).click()
+      await page.waitForURL('**/en')
+      await page.waitForFunction((title) => document.querySelector('h1')?.textContent === title, text.hero)
+    }
+    for (const id of ['hero', 'about', 'contact'])
+      check(`textos: ${path} título de ${id}`, (await page.textContent(`#${id}-title`)) === text[id])
+    check(`textos: ${path} identificação`, (await page.getByText(text.role, { exact: true }).count()) >= 1)
+    const links = await resumes(page)
+    check(
+      `currículo: ${path} leva ao PDF do idioma no topo, no início e no contato`,
+      links.length >= 3 && links.every((href) => href === text.resume),
+      links,
+    )
+    const file = await fetch(origin + text.resume)
+    check(`currículo: ${text.resume} abre como PDF`, file.ok && file.headers.get('content-type') === 'application/pdf')
+    for (const [width, height] of [...viewports, [1180, 820]]) {
+      await page.setViewportSize({ width, height })
+      const bad = await page.evaluate(() =>
+        ['hero', 'about', 'contact'].filter((id) => {
+          const title = document.getElementById(`${id}-title`)
+          const words = [...title.querySelectorAll('.word')].map((w) => w.getBoundingClientRect())
+          const lines = new Set(words.map((w) => Math.round(w.top))).size
+          return !words.length || lines > 4 || words.some((w) => w.left < 0 || w.right > innerWidth)
+        }),
+      )
+      check(`textos: ${path} títulos cabem em ${width} px`, !bad.length, bad)
+    }
+    await page.setViewportSize({ width: 1280, height: 720 })
+  }
+  check('textos: sem erros no console', !errors.length, errors)
   await context.close()
 }
 
@@ -1156,7 +1304,9 @@ try {
   // O que mede tempo ou foco roda antes, com a máquina mais livre.
   await Promise.all([isChrome && visual, language, keyboard].map(run))
   await Promise.all([isChrome && gallery, isChrome && motion].map(run))
-  await Promise.all([navigation, caseStudy, form, withoutScript, notFound, isChrome && files].map(run))
+  await Promise.all(
+    [navigation, caseStudy, form, portrait, editorial, withoutScript, notFound, isChrome && files].map(run),
+  )
   await run(untranslated)
   await pool(layouts, isChrome ? 8 : 4)
 } finally {
