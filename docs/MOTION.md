@@ -1,6 +1,8 @@
 # AX Digital Signature
 
-Relatório da etapa de motion e assinatura visual da V2, na branch `feat/motion-signature-experimental`. A versão espera aprovação visual do proprietário. Nada foi para a `main` nem para a produção.
+Relatório da etapa de motion e assinatura visual da V2.
+
+**Situação: encerrada.** O proprietário aprovou o visual em 28/12/2026 e autorizou a publicação. A direção artística descrita aqui é a versão aprovada: mudanças nela pedem nova aprovação. As ressalvas técnicas estão no fim do documento.
 
 ## O conceito
 
@@ -94,9 +96,12 @@ A cena soma 133 kB ao carregamento, depois da página pronta. No celular esse do
 
 A página fica entre 56 e 60 quadros por segundo em 1440 × 900, em placa de vídeo integrada, e entre 54 e 60 em 414 × 896 com o processador quatro vezes mais lento. A memória fica estável após três idas e voltas pela página.
 
-## Limitações e riscos
+## Ressalvas técnicas
 
-- **Celular, primeiro segundo.** A preparação da cena disputa a placa de vídeo com a página. É o que explica as medições mais baixas do Lighthouse.
+A aprovação foi dada com estes pontos em aberto:
+
+
+- **Oscilação no celular.** No primeiro segundo, a preparação da cena disputa a placa de vídeo com a página. A mediana do Lighthouse é 96, mas houve medições de até 61.
 - **Celular real.** O teste foi feito em emulação e no motor do Safari para computador. Falta abrir em um iPhone 11 físico.
 - **Primeira sala.** Há um engasgo único, de cerca de 0,2 s, quando as imagens do primeiro projeto vão para a placa de vídeo.
 - **Firefox.** O braço usa esmalte no lugar do vidro, porque o navegador não prepara a refração em segundo plano.

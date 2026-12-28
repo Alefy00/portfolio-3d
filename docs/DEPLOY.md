@@ -1,6 +1,6 @@
 # Publicação e retorno
 
-A V1 está em produção em https://www.alefyxavier.com.br. Este documento descreve como a V2 a substitui e como voltar atrás.
+A V2 é publicada em https://www.alefyxavier.com.br a partir da `main`. Este documento descreve como ela substituiu a V1 e como voltar atrás.
 
 ## Como a hospedagem escolhe a versão
 
@@ -13,7 +13,7 @@ O projeto na Vercel publica a branch `main` e gera uma prévia para qualquer out
 
 Assim, nenhuma configuração da Vercel, do domínio ou do DNS precisa mudar.
 
-A fonte da configuração é [`v2/hosting/vercel.json`](../v2/hosting/vercel.json). A cópia na raiz existe só na branch de publicação. O preview local (`npm run preview:v2`) lê o mesmo arquivo e responde com os mesmos cabeçalhos, redirecionamentos e página 404.
+A fonte da configuração é [`v2/hosting/vercel.json`](../v2/hosting/vercel.json). A cópia na raiz é a que a Vercel usa: mude as duas juntas. O preview local (`npm run preview:v2`) lê o mesmo arquivo e responde com os mesmos cabeçalhos, redirecionamentos e página 404.
 
 ## O que a configuração define
 
@@ -33,14 +33,14 @@ A V1 já usa as mesmas três em produção. Para testar o formulário na prévia
 
 ## Prévia
 
-1. Envie só a branch de publicação: `git push -u origin release/portfolio-v2`.
+1. Envie a branch, ou publique uma cópia limpa pela CLI: `vercel deploy`, sem `--prod`.
 2. Abra o endereço gerado pela Vercel. Prévias exigem login na conta dona do projeto e não são indexadas.
 3. Confira o build, os cabeçalhos, a página 404 e o [roteiro de homologação](HOMOLOGACAO.md).
 
 ## Produção
 
-1. Abra um pull request de `release/portfolio-v2` para `main` e confira a lista de arquivos.
-2. Faça o merge com commit de merge (**Create a merge commit**). Facilita desfazer tudo de uma vez.
+1. Confira a lista de arquivos e o histórico da branch: o repositório é público.
+2. Faça o merge na `main` com commit de merge (`git merge --no-ff`). Facilita desfazer tudo de uma vez. O push da `main` publica sozinho.
 3. Confira em produção: as dez páginas, `/nada` com status 404, `/sitemap.xml`, `/robots.txt`, os currículos e um envio do formulário.
 4. Envie o sitemap no Google Search Console e valide a imagem de compartilhamento no LinkedIn Post Inspector.
 
