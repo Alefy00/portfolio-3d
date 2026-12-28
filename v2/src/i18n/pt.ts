@@ -312,7 +312,7 @@ export const pt: Dictionary = {
     text: 'Jogo experimental de ação e estratégia para celular, em Unity e C#. O comandante avança e o exército o acompanha.',
     systems: 'Sistemas em desenvolvimento: movimentação, formação de tropas, combate, progressão e otimização para dispositivos móveis.',
     status: 'Experimento em desenvolvimento',
-    caption: 'Arte conceitual gerada com IA. Não é uma captura do jogo.',
+    caption: 'Arte conceitual. Não é uma captura do jogo.',
     alt: 'Ilustração conceitual: um comandante à frente de pequenos soldados em uma trilha de pedra na floresta',
   },
   contact: {

@@ -215,7 +215,7 @@ export const en: Dictionary = {
     text: 'An experimental action and strategy game for mobile, built with Unity and C#. The commander moves forward and the army follows.',
     systems: 'Systems in development: movement, troop formation, combat, progression, and optimization for mobile devices.',
     status: 'Experiment in development',
-    caption: 'AI-generated concept art. Not a game screenshot.',
+    caption: 'Concept art. Not a game screenshot.',
     alt: 'Concept illustration: a commander leading small soldiers along a stone path in the forest',
   },
   contact: {
