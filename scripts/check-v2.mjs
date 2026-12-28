@@ -860,15 +860,26 @@ async function visual() {
     document.dispatchEvent(new Event('visibilitychange'))
   })
   check('3D: console limpo', !on.errors.length, on.errors)
-  await on.page.evaluate(() =>
+  check('3D: desenha em um worker, fora da linha principal', on.page.workers().length === 1)
+
+  // Sem OffscreenCanvas a mesma cena roda na página; é também onde dá para perder o contexto.
+  const local = await open('/', { viewport }, browser, (context) =>
+    context.addInitScript(() => delete HTMLCanvasElement.prototype.transferControlToOffscreen),
+  )
+  check(
+    '3D: sem OffscreenCanvas a cena roda na página',
+    (await waitScene(local.page)) && !local.page.workers().length && !local.errors.length,
+    local.errors,
+  )
+  await local.page.evaluate(() =>
     document
       .querySelector('[data-hero-visual] canvas')
       .getContext('webgl2')
       .getExtension('WEBGL_lose_context')
       .loseContext(),
   )
-  await on.page.waitForSelector('[data-hero-visual="poster"]', { timeout: 3000 }).catch(() => {})
-  check('3D: perda de contexto volta para a imagem', (await state(on.page)) === 'poster')
+  await local.page.waitForSelector('[data-hero-visual="poster"]', { timeout: 3000 }).catch(() => {})
+  check('3D: perda de contexto volta para a imagem', (await state(local.page)) === 'poster')
 
   const cases = await Promise.all([
     open('/', { viewport, reducedMotion: 'reduce' }),
@@ -903,7 +914,7 @@ async function visual() {
     () => document.getAnimations().filter((a) => a.playState === 'running').length,
   )
   check('movimento reduzido: nenhuma animação em execução', moving === 0, moving)
-  await Promise.all([on, ...cases].map((c) => c.context.close()))
+  await Promise.all([on, local, ...cases].map((c) => c.context.close()))
 }
 
 /** Sem JavaScript a página continua completa: o HTML vem pronto do build. */

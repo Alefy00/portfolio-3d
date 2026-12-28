@@ -2,7 +2,8 @@ import { clamp, inOut, mix, smooth, span } from '../motion/easing'
 import { trackPointer } from '../motion/pointer'
 import { motionState } from '../motion/state'
 import type { Quality } from './capability'
-import { createSculpture, type Frame, type Pose } from './sculpture'
+import type { Frame, Pose } from './sculpture'
+import { createStageCanvas } from './stageCanvas'
 
 const BUILD_SECONDS = 2.6
 /** Sem interação por este tempo, o movimento ambiente cai para 30 quadros por segundo. */
@@ -29,10 +30,10 @@ interface Options {
 
 /** Monta a cena, desenha só o palco visível e devolve a função de limpeza. */
 export async function mountSignature({ quality, hero, closing, built, onReady, onLost }: Options) {
-  const canvas = document.createElement('canvas')
-  canvas.className = 'signature-canvas'
-  canvas.setAttribute('aria-hidden', 'true')
-  const sculpture = await createSculpture(canvas, quality)
+  let firstDrawn = () => {}
+  const shown = new Promise<void>((resolve) => (firstDrawn = resolve))
+  const sculpture = await createStageCanvas(quality, { onDrawn: () => drawn(), onLost: () => giveUp() })
+  const { canvas } = sculpture
 
   const pointer = { x: 0, y: 0 }
   const drag = { x: 0, velocity: 0, active: false, last: 0, id: -1 }
@@ -45,11 +46,12 @@ export async function mountSignature({ quality, hero, closing, built, onReady, o
   let density = Math.min(devicePixelRatio, quality.density)
   let frame = 0
   let last = 0
+  let lastDrawn = 0
+  let calm = false
   let time = 0
   let intro = built || motionState.hero > 0.04 ? 1 : 0
   let lastInput = performance.now()
-  let elapsed = 0
-  let samples = 0
+  let paces: number[] = []
   let destroyed = false
 
   const measure = () => {
@@ -112,23 +114,30 @@ export async function mountSignature({ quality, hero, closing, built, onReady, o
   const draw = () => sculpture.render(...pose())
 
   /**
-   * Mede o ritmo em janelas curtas. Se falta fôlego, cai a densidade e por último o vidro.
+   * Mede o ritmo em janelas curtas, pela mediana: um engasgo isolado não conta. Se falta fôlego, cai a densidade e por último o vidro.
    * Se mesmo assim os quadros se arrastam, a cena desiste e a imagem estática assume.
    */
   const adapt = (delta: number) => {
-    elapsed += delta
-    samples++
-    if (samples < 4 || (elapsed < 900 && samples < 45)) return
-    const average = elapsed / samples
-    elapsed = samples = 0
-    if (average < 24) return
-    const crawling = average > 70
+    paces.push(delta)
+    const elapsed = paces.reduce((sum, pace) => sum + pace, 0)
+    if (paces.length < 4 || (elapsed < 900 && paces.length < 45)) return
+    const usual = paces.sort((a, b) => a - b)[paces.length >> 1]
+    paces = []
+    if (usual < 24) return
+    const crawling = usual > 70
     if (crawling && density === MIN_DENSITY) return giveUp()
     if (crawling || density <= 1) sculpture.simplify()
     const next = crawling ? MIN_DENSITY : Math.max(MIN_DENSITY, density - 0.25)
     if (next === density) return
     density = next
     sculpture.resize(size.width, size.height, density)
+  }
+
+  const drawn = () => {
+    const now = performance.now()
+    firstDrawn()
+    if (lastDrawn && frame && !calm) adapt(now - lastDrawn)
+    lastDrawn = now
   }
 
   const giveUp = () => {
@@ -139,11 +148,9 @@ export async function mountSignature({ quality, hero, closing, built, onReady, o
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick)
     const delta = now - last
-    const calm = now - lastInput > CALM_MS && intro >= 1
+    calm = now - lastInput > CALM_MS && intro >= 1
     if (calm && delta < 30) return
     last = now
-    if (!calm) adapt(delta)
-    if (destroyed) return
     const step = Math.min(Math.max(delta, 0), 50) / 1000
     time += step
     intro = Math.min(1, intro + step / BUILD_SECONDS)
@@ -160,6 +167,7 @@ export async function mountSignature({ quality, hero, closing, built, onReady, o
     const run = next !== null && !document.hidden
     if (run && !frame) {
       last = performance.now()
+      lastDrawn = 0
       frame = requestAnimationFrame(tick)
     } else if (!run && frame) {
       cancelAnimationFrame(frame)
@@ -183,10 +191,6 @@ export async function mountSignature({ quality, hero, closing, built, onReady, o
     noteInput()
   }
   const onUp = () => (drag.active = false)
-  const onContextLost = (event: Event) => {
-    event.preventDefault()
-    giveUp()
-  }
 
   attach(hero)
   draw()
@@ -217,7 +221,6 @@ export async function mountSignature({ quality, hero, closing, built, onReady, o
   addEventListener('pointerup', onUp)
   addEventListener('pointercancel', onUp)
   document.addEventListener('visibilitychange', update)
-  canvas.addEventListener('webglcontextlost', onContextLost)
   const destroy = () => {
     if (destroyed) return
     destroyed = true
@@ -231,11 +234,12 @@ export async function mountSignature({ quality, hero, closing, built, onReady, o
     removeEventListener('pointerup', onUp)
     removeEventListener('pointercancel', onUp)
     document.removeEventListener('visibilitychange', update)
-    canvas.removeEventListener('webglcontextlost', onContextLost)
     canvas.remove()
     sculpture.dispose()
   }
 
+  // A imagem só sai quando há um quadro pronto para ficar no lugar.
+  await shown
   onReady()
 
   return destroy

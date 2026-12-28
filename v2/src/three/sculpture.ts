@@ -7,11 +7,13 @@ import {
   DoubleSide,
   ExtrudeGeometry,
   Group,
+  HalfFloatType,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   BufferAttribute,
   Mesh,
   MeshBasicMaterial,
+  MeshDepthMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
@@ -19,14 +21,18 @@ import {
   PlaneGeometry,
   PointLight,
   PMREMGenerator,
+  RGBADepthPacking,
   Scene,
   ShaderMaterial,
   ShadowMaterial,
   Shape,
   Vector2,
   Vector3,
+  Vector4,
   VSMShadowMap,
   WebGLRenderer,
+  WebGLRenderTarget,
+  type WebGLProgramParametersWithUniforms,
 } from 'three'
 import { primaryMonogram, type Point } from '../brand/geometry'
 import { mix, smooth } from '../motion/easing'
@@ -304,7 +310,7 @@ const pause = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
  * A montagem é fatiada e os shaders compilam em paralelo para não travar a página.
  */
 export async function createSculpture(
-  canvas: HTMLCanvasElement,
+  canvas: HTMLCanvasElement | OffscreenCanvas,
   quality: Quality,
   { backdrop: withBackdrop = true } = {},
 ): Promise<Sculpture> {
@@ -319,7 +325,6 @@ export async function createSculpture(
   renderer.toneMappingExposure = 1.05
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = VSMShadowMap
-  renderer.localClippingEnabled = true
   await pause()
 
   const scene = new Scene()
@@ -344,8 +349,23 @@ export async function createSculpture(
   scene.add(key, rim, hand, back)
 
   // A construção avança como um corte 2:1 que varre o símbolo de baixo para cima.
+  // O recorte entra nos shaders por aqui, e não por clippingPlanes: com ele o Three.js
+  // compila uma variante no primeiro quadro, e isso travaria a página.
   const sweep = new Plane()
-  const clipping = { clippingPlanes: [sweep], clipShadows: true }
+  const cutPlane = { value: new Vector4() }
+  const clipping = {
+    onBeforeCompile(shader: WebGLProgramParametersWithUniforms) {
+      shader.uniforms.uCut = cutPlane
+      shader.vertexShader = shader.vertexShader
+        .replace('void main() {', 'varying vec3 vCut;\nvoid main() {')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvCut = (modelMatrix * vec4(transformed, 1.)).xyz;')
+      shader.fragmentShader = shader.fragmentShader.replace(
+        'void main() {',
+        'varying vec3 vCut;\nuniform vec4 uCut;\nvoid main() {\nif (dot(vCut, uCut.xyz) + uCut.w < 0.) discard;',
+      )
+    },
+  }
+  const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, ...clipping })
   const front = new MeshPhysicalMaterial({
     color: '#eef0f6',
     roughness: 0.38,
@@ -387,11 +407,13 @@ export async function createSculpture(
   const blades = Array.from({ length: quality.layers }, (_, i) => {
     const blade = new Mesh(bladeGeometry, i === quality.layers - 1 ? front : body)
     blade.castShadow = blade.receiveShadow = true
+    blade.customDepthMaterial = depth
     mark.add(blade)
     return blade
   })
-  const arm = new Mesh(armGeometry, quality.glass ? glass : enamel)
+  const arm = new Mesh(armGeometry, enamel)
   arm.castShadow = true
+  arm.customDepthMaterial = depth
   mark.add(arm)
   scene.add(mark)
 
@@ -414,6 +436,10 @@ export async function createSculpture(
 
   const render: Sculpture['render'] = (pose, frame) => {
     const { open, travel, built } = pose
+    if (glassReady && (built < 0.55 || travel > 0.9)) {
+      arm.material = glass
+      glassReady = false
+    }
     const settle = 1 - travel
     const step = mix(thickness, 27, open)
     blades.forEach((blade, i) => {
@@ -440,6 +466,7 @@ export async function createSculpture(
     normal.set(-1, -2, 0).normalize()
     origin.set(0, mix(-44, 48, built), 0)
     sweep.setFromNormalAndCoplanarPoint(normal, origin).applyMatrix4(mark.matrixWorld)
+    cutPlane.value.set(sweep.normal.x, sweep.normal.y, sweep.normal.z, sweep.constant)
 
     hand.position.set(-24 + pose.lightX * 110, 30 - pose.lightY * 90, 46)
     key.position.set(-46 + pose.lightX * 90, 62 - pose.lightY * 60, 118)
@@ -474,15 +501,34 @@ export async function createSculpture(
   mark.updateMatrixWorld()
   await renderer.compileAsync(scene, camera)
 
+  // O vidro desenha a cena duas vezes, com shaders próprios para cada passagem. Compila em
+  // paralelo, fora do caminho, e entra enquanto o braço ainda não apareceu na construção.
+  let glassReady = false
+  const prepareGlass = async () => {
+    const pass = new WebGLRenderTarget(1, 1, { type: HalfFloatType })
+    arm.material = glass
+    renderer.setRenderTarget(pass)
+    const behind = renderer.compileAsync(scene, camera)
+    renderer.setRenderTarget(null)
+    const through = renderer.compileAsync(scene, camera)
+    arm.material = enamel
+    await Promise.all([behind, through])
+    pass.dispose()
+    glassReady = true
+  }
+  // Sem compilação paralela (Firefox), preparar o vidro travaria a página: fica o esmalte.
+  if (quality.glass && renderer.extensions.has('KHR_parallel_shader_compile')) void prepareGlass()
+
   return {
     render,
     resize,
     simplify() {
+      glassReady = false
       arm.material = enamel
     },
     dispose() {
       ;[bladeGeometry, armGeometry, wallGeometry, fragments.geometry, backdrop.geometry].forEach((g) => g.dispose())
-      ;[front, body, enamel, glass, wallMaterial, fragments.material, backdrop.material].forEach((m) => m.dispose())
+      ;[front, body, enamel, glass, depth, wallMaterial, fragments.material, backdrop.material].forEach((m) => m.dispose())
       environment.dispose()
       key.dispose()
       renderer.dispose()

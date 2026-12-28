@@ -37,6 +37,17 @@ function rooms(section: HTMLElement): () => void {
   const header = parseFloat(getComputedStyle(views[0]).top)
   let current = 0
 
+  // As telas da próxima sala são decodificadas enquanto a atual ainda está aberta.
+  let prepared = 0
+  const prepare = (index: number) => {
+    if (index <= prepared || index >= tracks.length) return
+    prepared = index
+    for (const image of tracks[index].querySelectorAll('img')) {
+      image.loading = 'eager'
+      image.decode().catch(() => {})
+    }
+  }
+
   const stops = tracks.map((room, i) => {
     const view = views[i]
     const cut = room.dataset.cut as CutId
@@ -50,6 +61,7 @@ function rooms(section: HTMLElement): () => void {
         const travelled = p * (entry + HOLD)
         const enter = span(travelled, 0, entry)
         view.style.clipPath = cutPath(cut, enter, box.width, height)
+        if (enter) prepare(i + 1)
         if (enter > 0.5) current = i
         else if (current === i) current = Math.max(0, i - 1)
         // Só a sala aberta participa da transição de página. As outras continuam no

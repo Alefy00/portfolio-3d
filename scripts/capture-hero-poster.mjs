@@ -24,7 +24,8 @@ try {
     const { createSculpture } = await import('/src/three/sculpture.ts')
     const { full } = await import('/src/three/capability.ts')
     const canvas = document.createElement('canvas')
-    const scene = await createSculpture(canvas, full, { backdrop: false })
+    // Sobre fundo transparente o vidro não teria o que refratar: aqui o braço é esmaltado.
+    const scene = await createSculpture(canvas, { ...full, glass: false }, { backdrop: false })
     scene.resize(1280, 1280, 1)
     scene.render(
       { time: 0, built: 1, open: 0, travel: 0, tiltX: 0, tiltY: 0, lightX: 0, lightY: 0, cut: 0 },

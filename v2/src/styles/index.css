@@ -5,6 +5,8 @@
 @layer base {
   html {
     scroll-padding-top: var(--spacing-header);
+    /* Sem isto, o foco pelo teclado pode parar com o campo quase todo abaixo da janela. */
+    scroll-padding-bottom: 8rem;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -204,6 +206,10 @@
       }
       .room-view[data-away] .scene {
         view-transition-name: none !important;
+      }
+      .room-body,
+      .room .layer {
+        will-change: transform;
       }
       .room-body {
         height: 100%;
