@@ -1,0 +1,128 @@
+@import "tailwindcss" source("../");
+@import "./fonts.css";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    scroll-padding-top: var(--spacing-header);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--background);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    font-synthesis: none;
+  }
+
+  [data-surface] {
+    background: var(--background);
+    color: var(--text-primary);
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-indigo);
+    color: var(--color-obsidian);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+    }
+  }
+}
+
+/*
+ * Plano índigo cortado na inclinação 2:1 do monograma: arco-tangente de 1/2.
+ * A cor entra como imagem porque ferramentas de contraste medem a caixa reta do
+ * elemento, e não o corte. check-v2 confere que nenhum texto cruza o plano.
+ */
+@utility slope {
+  background-image: linear-gradient(var(--color-indigo), var(--color-indigo));
+  transform: skewX(-26.565deg);
+  transform-origin: top left;
+}
+
+/* Encosta o bloco na borda da janela, mesmo quando ela passa da largura da página. */
+@utility bleed-r {
+  margin-right: min(calc(var(--spacing-gutter) * -1), calc((100vw - var(--container-page)) / -2 - var(--spacing-gutter)));
+}
+@utility bleed-l {
+  margin-left: min(calc(var(--spacing-gutter) * -1), calc((100vw - var(--container-page)) / -2 - var(--spacing-gutter)));
+}
+
+@layer components {
+  /* Movimento: só com preferência por animação, e o conteúdo nunca parte invisível. */
+  @media (prefers-reduced-motion: no-preference) {
+    .menu-in:not([hidden]) {
+      animation: menu-in 180ms var(--ease-standard);
+    }
+
+    /* A imagem do projeto responde ao ponteiro como um objeto que se aproxima. */
+    .stage > * {
+      transition: scale 500ms var(--ease-standard);
+    }
+    @media (hover: hover) {
+      .group\/band:hover .stage > * {
+        scale: 1.012;
+      }
+    }
+
+    @supports (animation-timeline: view()) {
+      /* A tela da frente anda um pouco mais que a de trás durante a rolagem. */
+      .drift {
+        animation: drift linear both;
+        animation-timeline: view();
+      }
+      /* As barras crescem até o valor quando entram na janela. */
+      .grow-x {
+        transform-origin: left;
+        animation: grow-x linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 25%;
+      }
+    }
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    translate: 0 -0.5rem;
+  }
+}
+@keyframes drift {
+  from {
+    translate: 0 6%;
+  }
+  to {
+    translate: 0 -6%;
+  }
+}
+@keyframes grow-x {
+  from {
+    scale: 0.15 1;
+  }
+}

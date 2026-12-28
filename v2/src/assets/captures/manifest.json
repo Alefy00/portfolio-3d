@@ -1,0 +1,129 @@
+{
+ "cortes-review": {
+  "width": 2000,
+  "height": 1250,
+  "small": 960
+ },
+ "cortes-framing": {
+  "width": 1600,
+  "height": 1000,
+  "small": 800
+ },
+ "cortes-card": {
+  "width": 691,
+  "height": 845
+ },
+ "cortes-short-1": {
+  "width": 720,
+  "height": 1280,
+  "small": 360
+ },
+ "cortes-short-2": {
+  "width": 720,
+  "height": 1280,
+  "small": 360
+ },
+ "cortes-short-3": {
+  "width": 720,
+  "height": 1280,
+  "small": 360
+ },
+ "keenly-overview": {
+  "width": 1440,
+  "height": 900,
+  "small": 800
+ },
+ "keenly-lead": {
+  "width": 1440,
+  "height": 900,
+  "small": 800
+ },
+ "keenly-lead-light": {
+  "width": 1440,
+  "height": 900,
+  "small": 800
+ },
+ "keenly-incident": {
+  "width": 1440,
+  "height": 900,
+  "small": 800
+ },
+ "keenly-mobile": {
+  "width": 390,
+  "height": 844
+ },
+ "keenly-mobile-lead": {
+  "width": 390,
+  "height": 844
+ },
+ "seetable-reels": {
+  "width": 600,
+  "height": 1298,
+  "small": 360
+ },
+ "seetable-noir": {
+  "width": 600,
+  "height": 1298,
+  "small": 360
+ },
+ "seetable-3d": {
+  "width": 600,
+  "height": 1298,
+  "small": 360
+ },
+ "seetable-oliva": {
+  "width": 600,
+  "height": 1298,
+  "small": 360
+ },
+ "seetable-studio": {
+  "width": 1600,
+  "height": 1000,
+  "small": 800
+ },
+ "seetable-analytics": {
+  "width": 1600,
+  "height": 1000,
+  "small": 800
+ },
+ "seetable-brand": {
+  "width": 1440,
+  "height": 900,
+  "small": 800
+ },
+ "kaazy-discover": {
+  "width": 1440,
+  "height": 860,
+  "small": 800
+ },
+ "kaazy-profile": {
+  "width": 1440,
+  "height": 860,
+  "small": 800
+ },
+ "kaazy-service": {
+  "width": 1440,
+  "height": 860,
+  "small": 800
+ },
+ "kaazy-mobile": {
+  "width": 780,
+  "height": 1688,
+  "small": 390
+ },
+ "kaazy-mobile-chat": {
+  "width": 780,
+  "height": 1688,
+  "small": 390
+ },
+ "kaazy-mobile-service": {
+  "width": 780,
+  "height": 1688,
+  "small": 390
+ },
+ "rallyward-concept": {
+  "width": 796,
+  "height": 990,
+  "small": 480
+ }
+}
