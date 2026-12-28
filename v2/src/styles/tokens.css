@@ -1,0 +1,240 @@
+/*
+ * Tokens semânticos. Cada [data-surface] redefine o conjunto inteiro:
+ *   - dark (padrão), light e indigo são da marca
+ *   - cortes, keenly, seetable e kaazy são dos produtos apresentados
+ * Os pares de contraste são verificados em v2/tests/tokens.test.mjs.
+ */
+:root,
+[data-surface="dark"] {
+  --background: #0b0d10;
+  --surface: #15181d;
+  --surface-elevated: #1d2127;
+  --text-primary: #f4f5f7;
+  --text-secondary: #a4aab5;
+  --text-muted: #858c98;
+  --border: #262b33;
+  --border-strong: #6b7280;
+  --accent: #8d9eff;
+  --accent-hover: #a9b6ff;
+  --on-accent: #0b0d10;
+  --hover: #1d2127;
+  --focus: #8d9eff;
+  --success: #5fd3a0;
+  --warning: #f2c46d;
+  --error: #ff8e8e;
+}
+
+[data-surface="light"] {
+  --background: #f4f5f7;
+  --surface: #ffffff;
+  --surface-elevated: #ffffff;
+  --text-primary: #0b0d10;
+  --text-secondary: #4a505b;
+  --text-muted: #5f6673;
+  --border: #d5d8de;
+  --border-strong: #7d8490;
+  --accent: #4353c4;
+  --accent-hover: #3342ab;
+  --on-accent: #ffffff;
+  --hover: #e6e8ec;
+  --focus: #4353c4;
+  --success: #126b45;
+  --warning: #8a5a00;
+  --error: #b3303a;
+}
+
+/* Marca em bloco cheio: seção de contato */
+[data-surface="indigo"] {
+  --background: #8d9eff;
+  --surface: #a9b6ff;
+  --surface-elevated: #c5cdff;
+  --text-primary: #0b0d10;
+  --text-secondary: #1c2140;
+  --text-muted: #262c55;
+  --border: #6f81ea;
+  --border-strong: #36418f;
+  --accent: #0b0d10;
+  --accent-hover: #1f2547;
+  --on-accent: #f4f5f7;
+  --hover: #a9b6ff;
+  --focus: #0b0d10;
+  --success: #0a3d27;
+  --warning: #4f3200;
+  --error: #6b0a18;
+}
+
+/* Paletas dos produtos, extraídas da interface de cada um */
+[data-surface="cortes"] {
+  --background: #0f1115;
+  --surface: #16191e;
+  --surface-elevated: #1e2329;
+  --text-primary: #f4f4f4;
+  --text-secondary: #a9b0ba;
+  --text-muted: #8f96a1;
+  --border: #2a3038;
+  --border-strong: #6b7280;
+  --accent: #b9ff48;
+  --accent-hover: #cdff7d;
+  --on-accent: #0f1115;
+  --hover: #1e2329;
+  --focus: #b9ff48;
+  --success: #5fd3a0;
+  --warning: #f2c46d;
+  --error: #ff8e8e;
+}
+
+[data-surface="keenly"] {
+  --background: #e4dbeb;
+  --surface: #f3eef7;
+  --surface-elevated: #ffffff;
+  --text-primary: #1d1425;
+  --text-secondary: #46394f;
+  --text-muted: #54465f;
+  --border: #c9bbd4;
+  --border-strong: #77687f;
+  --accent: #3a2348;
+  --accent-hover: #51325f;
+  --on-accent: #dcfb63;
+  --hover: #d8cce1;
+  --focus: #3a2348;
+  --success: #0d5233;
+  --warning: #694200;
+  --error: #94202c;
+}
+
+[data-surface="seetable"] {
+  --background: #15100d;
+  --surface: #211914;
+  --surface-elevated: #2b211a;
+  --text-primary: #f6ede4;
+  --text-secondary: #c4b5a7;
+  --text-muted: #a19386;
+  --border: #3a2e25;
+  --border-strong: #806f61;
+  --accent: #f0833e;
+  --accent-hover: #f79b60;
+  --on-accent: #15100d;
+  --hover: #2b211a;
+  --focus: #f0833e;
+  --success: #5fd3a0;
+  --warning: #f2c46d;
+  --error: #ff9b8e;
+}
+
+[data-surface="kaazy"] {
+  --background: #4634ec;
+  --surface: #3a29d3;
+  --surface-elevated: #3222bd;
+  --text-primary: #ffffff;
+  --text-secondary: #e0ddff;
+  --text-muted: #d3cfff;
+  --border: #6858f3;
+  --border-strong: #b0a7fd;
+  --accent: #ffffff;
+  --accent-hover: #dedcff;
+  --on-accent: #2c1db0;
+  --hover: #3a29d3;
+  --focus: #ffffff;
+  --success: #a8f5d0;
+  --warning: #ffe2a3;
+  --error: #ffd0d0;
+}
+
+@theme static {
+  /* Paleta oficial (constante, não muda com a superfície) */
+  --color-obsidian: #0b0d10;
+  --color-graphite: #15181d;
+  --color-gray: #a4aab5;
+  --color-ice: #f4f5f7;
+  --color-indigo: #8d9eff;
+}
+
+@theme {
+  --font-sans: "Geist", "Geist Fallback", system-ui, sans-serif;
+
+  /* Escala tipográfica: razão ~1,25 no corpo, fluida nos títulos */
+  --text-*: initial;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1rem;
+  --text-base--line-height: 1.6;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.55;
+  --text-title: clamp(1.5rem, 1.3rem + 0.7vw, 2rem);
+  --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.025em;
+  --text-heading: clamp(2rem, 1.35rem + 2.3vw, 3.5rem);
+  --text-heading--line-height: 1.05;
+  --text-heading--letter-spacing: -0.04em;
+  --text-hero: clamp(2.375rem, 5.1vw, 5rem);
+  --text-hero--line-height: 1.02;
+  --text-hero--letter-spacing: -0.05em;
+  --text-display: clamp(2.25rem, 1.1rem + 3.3vw, 4.5rem);
+  --text-display--line-height: 1.03;
+  --text-display--letter-spacing: -0.045em;
+
+  /* Nome do projeto na sala: acompanha também a altura da janela */
+  --text-room: clamp(2.5rem, min(5.8vw, 9.5svh), 6.25rem);
+  --text-room--line-height: 0.95;
+  --text-room--letter-spacing: -0.05em;
+  /* Abertura da galeria: ocupa a largura da página */
+  --text-opening: clamp(2.6rem, min(13.2vw, 25svh), 12.5rem);
+  --text-opening--line-height: 0.92;
+  --text-opening--letter-spacing: -0.06em;
+
+  /* Convite do encerramento */
+  --text-closing: clamp(3rem, 8.4vw, 8.5rem);
+  --text-closing--line-height: 0.92;
+  --text-closing--letter-spacing: -0.06em;
+
+  /* Espaçamento: o Tailwind multiplica esta base (4px) */
+  --spacing: 0.25rem;
+  --spacing-gutter: clamp(1.25rem, 0.6rem + 2.8vw, 3.5rem);
+  --spacing-section: clamp(4.5rem, 3rem + 5vw, 7.5rem);
+  --spacing-band: clamp(3.75rem, 2.5rem + 4.2vw, 6rem);
+  --spacing-header: 4.5rem;
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem; /* 640 */
+  --breakpoint-md: 48rem; /* 768 */
+  --breakpoint-lg: 64rem; /* 1024 */
+  --breakpoint-xl: 80rem; /* 1280 */
+  --breakpoint-2xl: 90rem; /* 1440 */
+
+  --container-page: 90rem;
+  --container-text: 34rem;
+
+  /* Raio cresce com a área: tag < controle < painel. Mídia fica reta. */
+  --radius-*: initial;
+  --radius-tag: 3px;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+
+  /* Sombra só para os aparelhos com as telas reais */
+  --shadow-*: initial;
+  --shadow-device: 0 40px 80px -32px rgb(0 0 0 / 0.5);
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-cut: cubic-bezier(0.7, 0, 0.1, 1);
+  --default-transition-duration: 160ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-hover: var(--hover);
+  --color-focus: var(--focus);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+}
