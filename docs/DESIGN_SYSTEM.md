@@ -98,28 +98,36 @@ Os tamanhos fluidos usam `clamp()`. Limite blocos de texto com `max-w-text` (34 
 
 ## Motion
 
-- Transições de interface: 160 ms, `cubic-bezier(0.2, 0, 0, 1)`.
-- Uma única animação automática: as lâminas do monograma abrem e fecham em 2,2 s, depois que a página carrega.
-- Ligado à rolagem, sem JavaScript: a tela da frente de cada projeto se desloca até 6% (`drift`) e as barras de comparação crescem até o valor (`grow-x`).
-- Entre páginas: o navegador faz a transição (`@view-transition`) e a composição do projeto continua da página inicial para o estudo.
-- Textos nunca entram com animação, e nenhum conteúdo começa invisível.
-- Com `prefers-reduced-motion`, nada disso acontece: o 3D não carrega, as transições são anuladas e a rolagem é imediata.
-- Navegadores sem suporte a esses recursos mostram a página completa, sem o movimento.
+A linguagem completa está em [MOTION.md](MOTION.md). O essencial:
 
-A V2 não usa GSAP: CSS e `requestAnimationFrame` cobrem o que existe hoje.
+- Transições de interface: 160 a 320 ms. Cortes: `--ease-cut`, `cubic-bezier(0.7, 0, 0.1, 1)`.
+- Toda entrada é um corte na inclinação 2:1 do monograma, com um tipo por contexto. Texto corrido não é animado.
+- A rolagem é sempre a do navegador. O código só lê a posição e a amortece (`v2/src/motion/scroll.ts`).
+- O conteúdo só é escondido por script, e só abaixo da janela: sem JavaScript, tudo aparece.
+- Com `prefers-reduced-motion`, nada disso acontece: o 3D não carrega, as salas viram uma página comum e a rolagem é imediata.
+- Entre páginas: o navegador faz a transição (`@view-transition`) por um corte, e a composição do projeto continua da página inicial para o estudo.
+
+A V2 não usa GSAP: CSS e cerca de 3 kB de código próprio cobrem o que existe hoje.
 
 ## Cena 3D
 
-A imagem estática está sempre na página e é um render da própria cena. O 3D entra por cima quando todas estas condições são atendidas:
+A imagem estática está sempre na página e é um render da própria escultura. O 3D entra por cima quando o aparelho comporta:
 
-- tela a partir de 1024 px, com ponteiro preciso;
 - sem preferência por menos movimento e sem economia de dados;
 - pelo menos 4 núcleos e 4 GB de memória, quando o navegador informa;
 - WebGL disponível com aceleração.
 
-O Three.js fica em um arquivo separado (130 kB com gzip), baixado depois do carregamento. A cena só redesenha durante a abertura ou quando o ponteiro se move. Se o contexto gráfico cair, a imagem volta.
+| | Computador com ponteiro | Toque e telas menores |
+| --- | --- | --- |
+| Lâminas | 9 | 6 |
+| Fragmentos | 1.500 | 420 |
+| Braço | vidro com refração | esmalte |
+| Área desenhada | hero inteiro | só a faixa da escultura |
+| Densidade de pixels | até 1,5 | até 1,5 |
 
-Foi usado Three.js puro em vez de React Three Fiber porque a cena tem um objeto e desenha sob demanda; assim o arquivo fica menor.
+O Three.js fica em um arquivo separado (133 kB com gzip), baixado depois do carregamento, e a cena é desenhada em um worker: compilar e renderizar não disputa com toque e rolagem. Sem `OffscreenCanvas`, a mesma cena roda na página. A cena mede o próprio ritmo: reduz a densidade, troca o vidro por esmalte e, se ainda assim faltar fôlego, sai e devolve a imagem. Para quando sai da tela ou quando a aba fica oculta. Há uma só tela gráfica na página: ela muda do hero para o encerramento.
+
+Foi usado Three.js puro em vez de React Three Fiber porque a cena é uma peça só, controlada pela rolagem; assim o arquivo fica menor.
 
 ## Componentes
 

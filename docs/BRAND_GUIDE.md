@@ -68,11 +68,11 @@ A inclinação 2:1 do símbolo também corta o plano índigo do hero e da imagem
 | Parte | Cor |
 | --- | --- |
 | Face da peça principal | Gelo |
-| Lâminas da peça principal | `#1A1D26` |
-| Braço superior | `#3450D8` |
+| Lâminas da peça principal | metal azulado, `#8A93AD` |
+| Braço superior | vidro índigo; esmalte `#5A70F5` onde não há refração |
 | Sombra | `#10196B`, 50% |
 
-O braço é mais escuro que o índigo da marca para se destacar do plano. A cena fica em [`v2/src/three/monogramScene.ts`](../v2/src/three/monogramScene.ts); depois de alterá-la, rode `npm run poster` e `npm run og`.
+O braço é mais escuro que o índigo da marca para se destacar do plano. A cena fica em [`v2/src/three/sculpture.ts`](../v2/src/three/sculpture.ts); depois de alterá-la, rode `npm run poster` e `npm run og`.
 
 ## Uso
 

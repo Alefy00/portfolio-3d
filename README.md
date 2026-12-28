@@ -22,4 +22,4 @@ Outros comandos da V2:
 
 O formulário de contato usa as variáveis `VITE_APP_EMAILJS_SERVICE_ID`, `VITE_APP_EMAILJS_TEMPLATE_ID` e `VITE_APP_EMAILJS_PUBLIC_KEY`, no `.env` da raiz. Sem elas, a página mostra o e-mail direto no lugar do formulário.
 
-Documentação: [design system](docs/DESIGN_SYSTEM.md), [guia da marca](docs/BRAND_GUIDE.md) e [publicação e retorno](docs/DEPLOY.md).
+Documentação: [design system](docs/DESIGN_SYSTEM.md), [guia da marca](docs/BRAND_GUIDE.md), [motion e assinatura visual](docs/MOTION.md) e [publicação e retorno](docs/DEPLOY.md).

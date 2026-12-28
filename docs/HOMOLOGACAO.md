@@ -44,12 +44,15 @@ Marque cada item. Se algo falhar, anote a página, tire um print e siga.
 - [ ] Em Ajustes, Acessibilidade, Movimento, ligue Reduzir Movimento: a página fica parada e completa.
 - [ ] Aumente o texto em 150% pelo menu da barra de endereços: nada é cortado.
 - [ ] Vire o aparelho: a página se ajusta.
+- [ ] Arraste o monograma para o lado: ele gira, e arrastar para cima ainda rola a página.
 - [ ] Com o VoiceOver ligado, percorra o topo e o formulário: cada controle tem um nome claro.
 - [ ] Use 4G em vez do Wi-Fi: o texto aparece antes das imagens.
 
 ## No computador
 
-- [ ] O monograma 3D abre as lâminas e acompanha o ponteiro de leve.
+- [ ] O monograma se forma a partir dos fragmentos e acompanha o ponteiro de leve.
+- [ ] Ao rolar, a câmera atravessa o símbolo e o índigo abre a galeria, sem travar a rolagem.
+- [ ] Cada projeto entra por um corte diferente e fica inteiro na tela, com o botão visível.
 - [ ] No Safari do macOS, se houver acesso, repita o início e um estudo.
 - [ ] Compartilhe o endereço em uma conversa privada: a imagem e o título aparecem.
 
